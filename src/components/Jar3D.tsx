@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import QRCode from 'qrcode';
 import { buildCard, buildJarShell, buildPellets } from '@/lib/jar3d/jar';
 import { createMaterials, TOP_Y, type Materials, type Textures } from '@/lib/jar3d/kit';
-import { PieceKit, plantPieces, slotPieces, xmasPieces, type Piece } from '@/lib/jar3d/pieces';
+import { PieceKit, decorPieces, plantPieces, slotPieces, xmasPieces, type Piece } from '@/lib/jar3d/pieces';
 import type { JarSpec } from '@/lib/jar3d/scene';
 import { createJarPhysics } from '@/lib/jar3d/physics';
 import { drawCard, handFont } from '@/lib/jar3d/cardCanvas';
@@ -23,9 +23,14 @@ export type CardState = { loi: string };
 type Group = { key: string; slot: number; fall: boolean; build: (k: PieceKit) => Piece[] };
 function groupsFor(spec: JarSpec): Group[] {
   if (spec.kind === 'plant') return [{ key: 'plant', slot: 0, fall: true, build: plantPieces }];
-  return spec.kind === 'xmas'
+  const g: Group[] = spec.kind === 'xmas'
     ? [{ key: 'xmas', slot: 0, fall: true, build: xmasPieces }]
     : spec.slots.map((c, i) => ({ key: `${i}:${c}`, slot: i, fall: true, build: (k: PieceKit) => slotPieces(k, c, i) }));
+  for (const d of spec.decor ?? []) {
+    const fall = d === 'sao-giay' || d === 'tim-giay' || d === 'hoa-kho';
+    g.push({ key: `d:${d}`, slot: fall ? 3 : 4, fall, build: (k) => decorPieces(k, [d]) });
+  }
+  return g;
 }
 
 // ----- Hiệu ứng -----

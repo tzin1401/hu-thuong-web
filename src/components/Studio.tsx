@@ -1,12 +1,12 @@
 'use client';
-// Trang Tự ghép hũ (§4.3): thả từng phần món tới khi hũ gần đầy, menu, thiệp, ngân sách, so sánh bộ có sẵn, 3D/AR, sửa từ giỏ.
+// Trang Tự ghép hũ (§4.3): thả từng phần món tới khi hũ gần đầy, menu, thiệp + phụ kiện, ngân sách, so sánh bộ có sẵn, 3D/AR, sửa từ giỏ.
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MODELS_VERSION } from '@/lib/models-version';
 import {
-  BUDGETS, BUDGET_SUGGESTIONS, CARD_MSG_MAX, JAR_CAPACITY, CUSTOM_SKU, MENU, MENU_BY_CODE,
-  type MenuCode,
+  BUDGETS, BUDGET_SUGGESTIONS, CARD_MSG_MAX, JAR_CAPACITY, CUSTOM_SKU, DECOR, MENU, MENU_BY_CODE,
+  type DecorCode, type MenuCode,
 } from '@/lib/catalog';
 import { configName, configPrice, configSku, fillOf, fits, modelFile, normalizeConfig, normalizeOptions, presetFor } from '@/lib/domain/pricing';
 import { formatVnd } from '@/lib/domain/format';
@@ -29,6 +29,7 @@ export default function Studio() {
   const [editId, setEditId] = useState<string | null>(null);
   const [ask, setAsk] = useState(false);
   const [loi, setLoi] = useState('');
+  const [decor, setDecor] = useState<DecorCode[]>([]);
   const [writing, setWriting] = useState(false);
 
   // Mở từ nút "Sửa" trong giỏ: chỉ nhận khi món đó còn trong giỏ
@@ -36,7 +37,7 @@ export default function Studio() {
     const id = params.get('sua');
     const item = id ? cartItems().find((i) => i.id === id && i.sku === CUSTOM_SKU) : undefined;
     setEditId(item ? item.id : null);
-    if (item?.tuyChon) setLoi(item.tuyChon.loi);
+    if (item?.tuyChon) { setLoi(item.tuyChon.loi); setDecor(item.tuyChon.trangTri); }
     track('studio_start', { cau_hinh: o });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -68,7 +69,7 @@ export default function Studio() {
 
   const onArExit = useCallback(() => { if (shouldAskFeedback()) setAsk(true); }, []);
 
-  const tuyChon = { loi };
+  const tuyChon = { loi, trangTri: decor };
   function addToCart() {
     if (editId) {
       updateConfig(editId, o, tuyChon);
@@ -92,8 +93,13 @@ export default function Studio() {
   const src = `/models/${mode === 'chau-cay' ? 'hu_chau-cay.glb' : modelFile(o)}?v=${MODELS_VERSION}`;
   const alt = mode === 'chau-cay' ? 'Mô hình 3D hũ đã thành chậu cây'
     : `Mô hình 3D hũ tự ghép: ${o.map((c) => MENU_BY_CODE[c].tenNgan.toLowerCase()).join(', ')}`;
-  const spec = useMemo<JarSpec>(() => (mode === 'chau-cay' ? { kind: 'plant' } : { kind: 'custom', slots: o }), [mode, o]);
+  const spec = useMemo<JarSpec>(() => (mode === 'chau-cay' ? { kind: 'plant' } : { kind: 'custom', slots: o, decor }), [mode, o, decor]);
   const card = useMemo(() => (mode === 'chau-cay' ? null : { loi }), [mode, loi]);
+  const toggleDecor = (d: DecorCode) => {
+    const next = decor.includes(d) ? decor.filter((x) => x !== d) : [...decor, d];
+    setDecor(normalizeOptions({ trangTri: next })?.trangTri ?? []); // giữ thứ tự cố định
+    track('studio_change', { cau_hinh: o, trang_tri: next });
+  };
   const openCard = () => { setMode('khi-tang'); setWriting(true); };
 
   return (
@@ -142,10 +148,11 @@ export default function Studio() {
             <h2 id="o-title" className="section-title"><Sticker name="star" size={26} /> Trong hũ có gì</h2>
             <div className="fill-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(fill)} aria-label="Mức đầy của hũ">
               <div className="fill-bar" style={{ width: `${pct(fill)}%` }} />
+              <div className="fill-reserve" style={{ left: `${pct(JAR_CAPACITY)}%` }} title="Chừa cho phụ kiện" />
             </div>
             <div className="row between small" style={{ margin: 0 }}>
               <span>Hũ đầy <strong>{pct(fill)}%</strong></span>
-              <span className="muted">{fill >= JAR_CAPACITY - 0.14 ? 'Gần đầy hũ rồi' : 'Bấm + ở Menu để thả thêm món'}</span>
+              <span className="muted">{fill >= JAR_CAPACITY - 0.13 ? 'Gần đầy, phần trên cùng để dành cho phụ kiện' : 'Bấm + ở Menu để thả thêm món'}</span>
             </div>
             {o.length === 0
               ? <p className="small muted" style={{ margin: 0 }}>Hũ đang trống. Bấm + ở Menu, món sẽ rơi vào hũ theo thứ tự bạn chọn.</p>
@@ -172,12 +179,21 @@ export default function Studio() {
           </section>
 
           <section aria-labelledby="thiep-title" className="stack panel" style={{ gap: 10 }}>
-            <h2 id="thiep-title" className="section-title"><Sticker name="heart" size={26} /> Thiệp hạt giống tặng kèm</h2>
+            <h2 id="thiep-title" className="section-title"><Sticker name="heart" size={26} /> Thiệp & phụ kiện tặng kèm</h2>
             <p className="small muted" style={{ margin: 0 }}>Thiệp giấy hạt giống đứng cạnh hũ. Dùng xong đem gieo, hạt sẽ nảy mầm.</p>
             <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} onClick={openCard}>
               ✎ {loi ? 'Sửa lời nhắn' : 'Viết lời nhắn lên thiệp'}
             </button>
             {loi && <p className="hand card-msg" style={{ margin: 0 }}>“{loi}”</p>}
+            <div className="decor-list" role="group" aria-label="Phụ kiện miễn phí">
+              {DECOR.map((d) => (
+                <button key={d.ma} className="decor-chip" aria-pressed={decor.includes(d.ma)} onClick={() => toggleDecor(d.ma)}>
+                  <span className="dot" style={{ background: d.mau }} aria-hidden />
+                  <span><strong>{d.ten}</strong><br /><span className="small muted">{d.moTa}</span></span>
+                </button>
+              ))}
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>Phụ kiện tặng miễn phí, không đổi giá hũ.</p>
           </section>
 
           <section aria-labelledby="menu-title" className="stack" style={{ gap: 8 }}>

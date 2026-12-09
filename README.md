@@ -55,7 +55,7 @@ npm run dev                    # http://localhost:3000
 | Thành phần, chất gây dị ứng, hạn dùng | `FOOD_INFO_MISSING` và `thanhPhan` trong `catalog.ts` |
 | Số ngày nảy mầm, lượng nước cho viên đất | Trang `src/app/(shop)/huong-dan/page.tsx` |
 | Kích thước đo thật (nắp, cổ hũ, cookie, macaron…) | Hằng số trong `src/lib/jar3d/kit.ts` và `pieces.ts`, rồi `npm run models` |
-| Sức chứa hũ, thể tích mỗi phần món | `JAR_CAPACITY`, `theTich` trong `src/lib/catalog.ts` |
+| Phụ kiện tặng kèm | `DECOR` trong `src/lib/catalog.ts` |
 
 ## Vận hành
 

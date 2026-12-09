@@ -5,6 +5,7 @@ import { DAILY_JAR_CAP, MENU_BY_CODE, type MenuCode } from '@/lib/catalog';
 import { addDays, formatVnd, fmtDate, fmtDateTime, fmtDayMonth, vnDate } from '@/lib/domain/format';
 import { ORDER_LABEL, PAY_LABEL, type OrderStatus, type PayStatus } from '@/lib/domain/status';
 import JarArt, { variantOf } from '@/components/JarArt';
+import { optionsText } from '@/lib/domain/pricing';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -163,6 +164,7 @@ function OrderDetail({ ma, onBack }: { ma: string; onBack: () => void }) {
               <div>
                 <strong>{it.ten}</strong> × {it.so_luong}
                 {it.cau_hinh && <div className="small">{slots(it.cau_hinh)} <span className="muted">(Ô 1 ở đáy)</span></div>}
+                {optionsText(it.tuy_chon).map((t) => <div key={t} className="small">{t}</div>)}
                 {it.tuy_chon?.loi && <div className="small card-msg">Lời nhắn viết lên thiệp: “{it.tuy_chon.loi}”</div>}
                 <div className="small muted">{it.sku} · {formatVnd(it.don_gia)}</div>
               </div>

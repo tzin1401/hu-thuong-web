@@ -22,10 +22,21 @@ export const MENU: MenuItem[] = [
   { ma: 'do-rieng', ten: 'Để trống cho đồ riêng', tenNgan: 'Đồ riêng', moTaPhan: 'thư tay, ảnh, vé kỷ niệm', giaPhan: 0, chiHcm: false, thuTuLop: 5, theTich: 0.2, mau: 'transparent' },
 ];
 
-// Thêm món tới khi đầy hũ (phần vai và cổ hũ phía trên vẫn còn chỗ đóng nắp)
-export const JAR_CAPACITY = 1;
+// Thêm món tới khi hũ đầy 90%; 10% trên cùng chừa cho phụ kiện (sao giấy, tim, hoa khô)
+export const JAR_CAPACITY = 0.9;
 
 export const MENU_BY_CODE = Object.fromEntries(MENU.map((m) => [m.ma, m])) as Record<MenuCode, MenuItem>;
+
+// Phụ kiện trang trí tặng kèm hũ tự ghép, không tính tiền (mỗi loại tối đa 1)
+export type DecorCode = 'sao-giay' | 'tim-giay' | 'hoa-kho' | 'no-ruy-bang' | 'sticker-meo';
+export const DECOR: { ma: DecorCode; ten: string; moTa: string; mau: string }[] = [
+  { ma: 'sao-giay', ten: 'Sao giấy may mắn', moTa: 'rắc lên trên cùng', mau: '#F2C14E' },
+  { ma: 'tim-giay', ten: 'Tim giấy', moTa: 'rắc lên trên cùng', mau: '#D93B48' },
+  { ma: 'hoa-kho', ten: 'Hoa khô baby', moTa: 'cài trên cùng', mau: '#EADFF2' },
+  { ma: 'no-ruy-bang', ten: 'Nơ ruy băng đỏ', moTa: 'thắt ở cổ hũ', mau: '#B3202A' },
+  { ma: 'sticker-meo', ten: 'Sticker mèo đen', moTa: 'dán lên thân hũ', mau: '#1F1A17' },
+];
+export const DECOR_BY_CODE = Object.fromEntries(DECOR.map((d) => [d.ma, d])) as Record<DecorCode, (typeof DECOR)[number]>;
 
 // Thiệp hạt giống đặt cạnh hũ (một kiểu); khách viết lời nhắn, Hũ Thương viết tay lại lên thiệp thật
 export const CARD_MSG_MAX = 120;

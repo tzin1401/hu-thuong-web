@@ -32,9 +32,9 @@ export async function mountShowcase(el: HTMLElement, onReady: () => void) {
     tex.logo.anisotropy = 8;
   } catch { /* không có logo thì dán tem trơn */ }
 
-  // Hũ mẫu: cookie đáy, bánh dâu, macaron
+  // Hũ mẫu: cookie đáy, bánh dâu, macaron, rắc sao giấy, thắt nơ, dán sticker mèo
   const jar = buildStatic(
-    { kind: 'custom', slots: ['cookie', 'dau-bong-hoa', 'macaron'] },
+    { kind: 'custom', slots: ['cookie', 'dau-bong-hoa', 'macaron'], decor: ['sao-giay', 'no-ruy-bang', 'sticker-meo'] },
     'export', tex, { extras: false },
   );
   // hơi nghiêng cho có dáng; xoay quanh tâm hũ

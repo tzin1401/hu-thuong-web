@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { CUSTOM_SKU, MENU_BY_CODE, PRODUCT_BY_SKU } from '@/lib/catalog';
-import { quote } from '@/lib/domain/pricing';
+import { optionsText, quote } from '@/lib/domain/pricing';
 import { formatVnd } from '@/lib/domain/format';
 import { maxQty, removeItem, setQty, type CartItem } from '@/lib/client/store';
 import JarArt, { variantOf } from './JarArt';
@@ -25,6 +25,7 @@ export default function CartLines({ items, onNavigate }: { items: CartItem[]; on
                   {it.cauHinh && (
                     <div className="small muted">{it.cauHinh.map((c, i) => `Ô ${i + 1}: ${MENU_BY_CODE[c].tenNgan}`).join(' · ')}</div>
                   )}
+                  {optionsText(line.tuyChon).map((t) => <div key={t} className="small muted">{t}</div>)}
                   {line.tuyChon?.loi && <div className="small card-msg">“{line.tuyChon.loi}”</div>}
                   <div className="small muted">{formatVnd(line.donGia)}</div>
                 </div>

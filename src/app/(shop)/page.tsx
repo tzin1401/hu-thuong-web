@@ -113,7 +113,7 @@ export default function Home() {
             <h2 id="tu-ghep-title">Tự ghép hũ, xem thử trên bàn của bạn</h2>
             <p>Chọn ruột hũ theo ý thích và ngân sách, từ 69.000đ. Mở nắp, thả từng món vào hũ, viết lời nhắn lên thiệp. Rồi mở camera đặt hũ ảo lên bàn thật, đúng kích thước.</p>
             <ul className="stack small" style={{ listStyle: 'none', padding: 0, gap: 6 }}>
-              <li><Sticker name="cookie" size={24} /> Thả món tới khi đầy hũ, thiệp hạt giống viết lời nhắn</li>
+              <li><Sticker name="cookie" size={24} /> Thả món tới khi gần đầy hũ, thiệp hạt giống, 5 phụ kiện tặng kèm</li>
               <li><Sticker name="heart" size={24} /> Lời nhắn được viết tay lên thiệp thật</li>
               <li><Sticker name="sparkle" size={24} /> AR trên iPhone và Android</li>
             </ul>

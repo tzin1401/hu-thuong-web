@@ -30,8 +30,8 @@ test('hũ tự ghép: giữ thứ tự chọn, giới hạn theo sức chứa, g
   assert.deepEqual(normalizeConfig([]), []);
   const four = ['dau-bong-hoa', 'dau-bong-hoa', 'dau-bong-hoa', 'dau-bong-hoa'];
   assert.deepEqual(normalizeConfig(four), four); // 4 × 19% = 76%: vẫn vừa
-  assert.equal(normalizeConfig([...four, 'cookie']), null); // 101%: tràn hũ
-  assert.deepEqual(normalizeConfig(['marshmallow', 'marshmallow', 'marshmallow']), ['marshmallow', 'marshmallow', 'marshmallow']); // 96%
+  assert.equal(normalizeConfig([...four, 'dau-bong-hoa']), null); // 95%: lấn chỗ phụ kiện
+  assert.equal(normalizeConfig(['marshmallow', 'marshmallow', 'marshmallow']), null); // 96%
   assert.equal(normalizeConfig(['cookie', 'tra', 'do-rieng']), null);
   assert.equal(normalizeConfig(['cookie', 'constructor', 'do-rieng']), null);
   const q = quote([
@@ -50,21 +50,24 @@ test('hũ tự ghép: giữ thứ tự chọn, giới hạn theo sức chứa, g
   assert.equal(MENU.length, 5);
 });
 
-test('lời nhắn trên thiệp: làm sạch dữ liệu, tách dòng theo lời nhắn, không đổi giá', () => {
-  assert.equal(normalizeOptions({ loi: '  ' }), null);
-  // giỏ cũ còn kiểu thiệp và phụ kiện: chỉ giữ lời nhắn
-  assert.deepEqual(normalizeOptions({ thiep: 'xx', loi: 'Chúc\r\n\n\nmừng\u0007', trangTri: ['sao-giay'] }), { loi: 'Chúc\nmừng' });
+test('lời nhắn và phụ kiện: làm sạch dữ liệu, tách dòng theo lời nhắn, không đổi giá', () => {
+  assert.equal(normalizeOptions({ loi: '  ', trangTri: [] }), null);
+  assert.deepEqual(
+    // giỏ cũ còn kiểu thiệp: bỏ đi, chỉ giữ lời nhắn và phụ kiện
+    normalizeOptions({ thiep: 'xx', loi: 'Chúc\r\n\n\nmừng\u0007', trangTri: ['sticker-meo', 'la', 'sao-giay', 'sao-giay'] }),
+    { loi: 'Chúc\nmừng', trangTri: ['sao-giay', 'sticker-meo'] },
+  );
   assert.equal(normalizeOptions({ loi: 'a'.repeat(500) })!.loi.length, 120);
   const o = ['cookie', 'macaron', 'do-rieng'];
   const q = quote([
-    { sku: 'HT-TG', cauHinh: o, soLuong: 1, tuyChon: { loi: 'Thương mẹ' } },
-    { sku: 'HT-TG', cauHinh: o, soLuong: 1, tuyChon: { loi: 'Thương ba' } },
-    { sku: 'HT-TG', cauHinh: o, soLuong: 2, tuyChon: { loi: 'Thương mẹ' } },
+    { sku: 'HT-TG', cauHinh: o, soLuong: 1, tuyChon: { loi: 'Thương mẹ', trangTri: ['no-ruy-bang'] } },
+    { sku: 'HT-TG', cauHinh: o, soLuong: 1, tuyChon: { loi: 'Thương ba', trangTri: [] } },
+    { sku: 'HT-TG', cauHinh: o, soLuong: 2, tuyChon: { loi: 'Thương mẹ', trangTri: ['no-ruy-bang'] } },
     { sku: 'HT-SP3', soLuong: 1, tuyChon: { loi: 'bỏ qua' } },
   ]);
   assert.deepEqual(q.lines.map((l) => l.soLuong), [3, 1, 1]);
   assert.equal(q.lines[0].donGia, 114000);
-  assert.equal(q.lines[2].tuyChon, null); // chỉ hũ tự ghép mới có lời nhắn riêng
+  assert.equal(q.lines[2].tuyChon, null); // chỉ hũ tự ghép mới có thiệp tùy chọn
 });
 
 test('voucher: đơn tối thiểu, phần trăm có trần, không vượt tạm tính', () => {

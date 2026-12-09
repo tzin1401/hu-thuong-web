@@ -10,7 +10,7 @@ export default function ProductCard3D({ model, cauHinh, name }: { model: string;
   const [open, setOpen] = useState(false);
   const spec = useMemo<JarSpec>(() => {
     const o = normalizeConfig(cauHinh);
-    return o ? { kind: 'custom', slots: o } : { kind: 'xmas' };
+    return o ? { kind: 'custom', slots: o } : { kind: 'xmas', decor: ['no-ruy-bang'] };
   }, [cauHinh]);
   const card = useMemo(() => ({ loi: '' }), []);
   if (!open)
