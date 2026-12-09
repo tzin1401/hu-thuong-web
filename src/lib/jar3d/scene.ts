@@ -1,20 +1,19 @@
-// Ráp hũ hoàn chỉnh từ cấu hình: vỏ hũ + nắp + món theo ô + phụ kiện + thiệp + đất nén.
+// Ráp hũ hoàn chỉnh từ cấu hình: vỏ hũ + nắp + món theo ô + thiệp + đất nén.
 // Dùng chung cho trình xem trực tiếp (Jar3D.tsx) và scripts/build-models.mjs.
 import * as THREE from 'three';
-import type { DecorCode, MenuCode } from '../catalog.ts';
+import type { MenuCode } from '../catalog.ts';
 import { buildCard, buildJarShell, buildPellets } from './jar.ts';
 import { createMaterials, type Quality, type Textures } from './kit.ts';
-import { PieceKit, decorPieces, plantPieces, slotPieces, xmasPieces, type Piece } from './pieces.ts';
+import { PieceKit, plantPieces, slotPieces, xmasPieces, type Piece } from './pieces.ts';
 
 export type JarSpec =
-  | { kind: 'custom'; slots: MenuCode[]; decor?: DecorCode[] }
-  | { kind: 'xmas'; decor?: DecorCode[] }
+  | { kind: 'custom'; slots: MenuCode[] }
+  | { kind: 'xmas' }
   | { kind: 'plant' };
 
 export function piecesFor(kit: PieceKit, spec: JarSpec): Piece[] {
   if (spec.kind === 'plant') return plantPieces(kit);
-  const base = spec.kind === 'xmas' ? xmasPieces(kit) : spec.slots.flatMap((c, i) => slotPieces(kit, c, i));
-  return [...base, ...decorPieces(kit, spec.decor ?? [])];
+  return spec.kind === 'xmas' ? xmasPieces(kit) : spec.slots.flatMap((c, i) => slotPieces(kit, c, i));
 }
 
 // Dựng tĩnh toàn bộ (dùng cho file .glb và AR): mọi món đã nằm đúng chỗ

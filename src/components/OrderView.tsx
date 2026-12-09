@@ -6,7 +6,6 @@ import type { OrderView as Order } from '@/lib/server/orders';
 import { formatVnd, fmtDate, fmtDateTime } from '@/lib/domain/format';
 import { ORDER_LABEL, PAY_LABEL, TIMELINE } from '@/lib/domain/status';
 import { MENU_BY_CODE, SOCIAL, type MenuCode } from '@/lib/catalog';
-import { optionsText } from '@/lib/domain/pricing';
 import { api } from '@/lib/client/api';
 import { showToast } from '@/lib/client/store';
 import JarArt, { variantOf } from './JarArt';
@@ -115,7 +114,6 @@ export function OrderBody({ o, token, onChange }: { o: Order; token?: string; on
               <div>
                 <strong>{it.ten}</strong>
                 {it.cau_hinh && <div className="small muted">{it.cau_hinh.map((c, k) => `Ô ${k + 1}: ${MENU_BY_CODE[c as MenuCode]?.tenNgan ?? c}`).join(' · ')}</div>}
-                {optionsText(it.tuy_chon).map((t) => <div key={t} className="small muted">{t}</div>)}
                 {it.tuy_chon?.loi && <div className="small card-msg">“{it.tuy_chon.loi}”</div>}
                 <div className="small muted">{formatVnd(it.don_gia)} × {it.so_luong}</div>
               </div>

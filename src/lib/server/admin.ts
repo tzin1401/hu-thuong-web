@@ -1,7 +1,6 @@
 import 'server-only';
 import { randomInt, randomBytes } from 'node:crypto';
-import { CARD_BY_CODE, DECOR_BY_CODE, MENU_BY_CODE, PRODUCT_BY_SKU, QR_HOLD_HOURS, XMAS_SKU, type MenuCode } from '@/lib/catalog';
-import type { TuyChon } from '@/lib/domain/pricing';
+import { MENU_BY_CODE, PRODUCT_BY_SKU, QR_HOLD_HOURS, XMAS_SKU, type MenuCode } from '@/lib/catalog';
 import { ACTION_LABEL, allowedActions, applyAction, effectivePay, type AdminAction } from '@/lib/domain/status';
 import { addDays, isDay, vnDate } from '@/lib/domain/format';
 import { normalizePhone } from '@/lib/domain/phone';
@@ -142,10 +141,6 @@ export async function calendar(tu: string, den: string) {
     const p = (portions[day] ??= {});
     if (it.cau_hinh) for (const c of it.cau_hinh as MenuCode[]) if (c !== 'do-rieng') p[MENU_BY_CODE[c].tenNgan] = (p[MENU_BY_CODE[c].tenNgan] ?? 0) + it.so_luong;
     if (!it.cau_hinh) p[PRODUCT_BY_SKU[it.sku]?.ten ?? it.sku] = (p[PRODUCT_BY_SKU[it.sku]?.ten ?? it.sku] ?? 0) + it.so_luong;
-    // Phụ kiện tặng kèm và kiểu thiệp cũng cần chuẩn bị
-    const tc = it.tuy_chon as TuyChon | null;
-    if (tc) for (const name of [...tc.trangTri.map((d) => DECOR_BY_CODE[d]?.ten ?? d), `Thiệp ${CARD_BY_CODE[tc.thiep]?.ten ?? tc.thiep}`])
-      p[name] = (p[name] ?? 0) + it.so_luong;
   }
   return { orders, portions };
 }

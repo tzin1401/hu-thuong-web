@@ -21,7 +21,7 @@ Vercel (Node.js runtime)
  └─ public/models/ ...... 37 file .glb dựng sẵn bằng scripts/build-models.mjs (chỉ để AR Android không có WebXR)
           │
 Supabase Postgres (Transaction pooler, cổng 6543)
- └─ supabase/schema.sql: orders, order_items (tuy_chon: thiệp + lời nhắn + phụ kiện), order_history, vouchers, jar_returns (ảnh bytea),
+ └─ supabase/schema.sql: orders, order_items (tuy_chon: lời nhắn trên thiệp), order_history, vouchers, jar_returns (ảnh bytea),
     ar_feedback, events, gioi_han + view don_hieu_luc. Bật RLS, không có policy → chỉ máy chủ đọc/ghi.
 
 Bên ngoài (làm tay): app TPBank để đối soát · Viettel Post

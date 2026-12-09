@@ -6,10 +6,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import QRCode from 'qrcode';
-import type { CardStyle } from '@/lib/catalog';
 import { buildCard, buildJarShell, buildPellets } from '@/lib/jar3d/jar';
 import { createMaterials, TOP_Y, type Materials, type Textures } from '@/lib/jar3d/kit';
-import { PieceKit, decorPieces, plantPieces, slotPieces, xmasPieces, type Piece } from '@/lib/jar3d/pieces';
+import { PieceKit, plantPieces, slotPieces, xmasPieces, type Piece } from '@/lib/jar3d/pieces';
 import type { JarSpec } from '@/lib/jar3d/scene';
 import { createJarPhysics } from '@/lib/jar3d/physics';
 import { drawCard, handFont } from '@/lib/jar3d/cardCanvas';
@@ -18,20 +17,15 @@ import { sessionFlag } from '@/lib/client/store';
 import Modal from './Modal';
 
 type MV = HTMLElement & { canActivateAR?: boolean; activateAR?: () => void; src?: string };
-export type CardState = { thiep: CardStyle; loi: string };
+export type CardState = { loi: string };
 
 // ----- Nhóm món theo khóa: đổi ô nào thì chỉ thay nhóm đó (và các ô phía trên) -----
 type Group = { key: string; slot: number; fall: boolean; build: (k: PieceKit) => Piece[] };
 function groupsFor(spec: JarSpec): Group[] {
   if (spec.kind === 'plant') return [{ key: 'plant', slot: 0, fall: true, build: plantPieces }];
-  const g: Group[] = spec.kind === 'xmas'
+  return spec.kind === 'xmas'
     ? [{ key: 'xmas', slot: 0, fall: true, build: xmasPieces }]
     : spec.slots.map((c, i) => ({ key: `${i}:${c}`, slot: i, fall: true, build: (k: PieceKit) => slotPieces(k, c, i) }));
-  for (const d of spec.decor ?? []) {
-    const fall = d === 'sao-giay' || d === 'tim-giay' || d === 'hoa-kho';
-    g.push({ key: `d:${d}`, slot: fall ? 3 : 4, fall, build: (k) => decorPieces(k, [d]) });
-  }
-  return g;
 }
 
 // ----- Hiệu ứng -----
@@ -150,7 +144,7 @@ export default function Jar3D({
     let cardState: CardState | null = null, placeholder = '';
     const paintCard = () => {
       if (!cardState) return;
-      drawCard(cardCanvas, cardState.thiep, cardState.loi, placeholder);
+      drawCard(cardCanvas, cardState.loi, placeholder);
       tex.card!.needsUpdate = true;
     };
 

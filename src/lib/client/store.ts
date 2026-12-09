@@ -80,7 +80,7 @@ export function setQty(id: string, n: number) {
 export const removeItem = (id: string) => set({ items: state.items.filter((x) => x.id !== id) }, true);
 export const clearCart = () => set({ items: [] }, true);
 
-// Sửa hũ tự ghép từ giỏ: cập nhật đúng món đó; trùng cấu hình, thiệp và phụ kiện với món khác thì gộp
+// Sửa hũ tự ghép từ giỏ: cập nhật đúng món đó; trùng cấu hình và lời nhắn với món khác thì gộp
 export function updateConfig(id: string, cauHinh: MenuCode[], tuyChon: unknown = null) {
   start();
   const o = normalizeConfig(cauHinh);

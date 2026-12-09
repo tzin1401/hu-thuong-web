@@ -362,17 +362,6 @@ details.acc[open] > :not(summary) { animation: pop-in 300ms var(--ease-in); }
 @media (min-width: 768px) { .card-editor { left: auto; width: 360px; top: 12px; bottom: auto; } }
 .hand-input { width: 100%; resize: none; border: 2px dashed var(--line); border-radius: 14px; background: #fffdf8; padding: 10px 12px; font-family: var(--font-hand), cursive; font-size: 22px; line-height: 1.3; color: var(--wine); }
 .hand-input:focus { outline: none; border-color: var(--red); border-style: solid; }
-.card-styles { display: flex; gap: 8px; }
-.card-style { width: 38px; height: 50px; border-radius: 6px; background: var(--nen); border: 3px solid var(--vien); cursor: pointer; transition: transform 200ms var(--ease-bounce), box-shadow 200ms; rotate: -3deg; }
-.card-style:nth-child(even) { rotate: 3deg; }
-.card-style:hover { transform: translateY(-4px); }
-.card-style[aria-checked='true'] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); transform: translateY(-4px) scale(1.06); }
-.decor-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.decor-chip { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); background: #fff; cursor: pointer; transition: transform 180ms var(--ease-bounce), border-color 180ms, box-shadow 180ms; line-height: 1.25; }
-.decor-chip:hover { transform: translateY(-2px); border-color: var(--ink-2); }
-.decor-chip[aria-pressed='true'] { border-color: var(--ink); box-shadow: var(--pop); background: #fff7df; }
-.decor-chip .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); flex-shrink: 0; transition: transform 300ms var(--ease-bounce); }
-.decor-chip[aria-pressed='true'] .dot { transform: scale(1.2) rotate(20deg); }
 .slots { display: grid; gap: 8px; }
 .slot { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--paper); border: 2px solid var(--line); transition: border-color 200ms, box-shadow 200ms, transform 200ms var(--ease-bounce); }
 .slot.active { border-color: var(--ink); box-shadow: var(--pop); transform: translateX(4px); }
@@ -448,10 +437,9 @@ details.acc[open] > :not(summary) { animation: pop-in 300ms var(--ease-in); }
 }
 .collage-left { justify-content: flex-start; font-size: 34px; margin-bottom: 20px; }
 @media (min-width: 1024px) { .collage-left { font-size: 48px; } }
-/* thanh mức đầy hũ: phần gạch chéo bên phải là chỗ chừa cho phụ kiện */
+/* thanh mức đầy hũ */
 .fill-meter { position: relative; height: 18px; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; }
 .fill-bar { height: 100%; background: repeating-linear-gradient(-45deg, var(--red) 0 8px, #d63340 8px 16px); transition: width 600ms var(--ease-bounce); }
-.fill-reserve { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(45deg, rgba(246, 220, 122, 0.9) 0 4px, transparent 4px 8px); border-left: 2px dashed var(--ink); }
 ol.slots { list-style: none; padding: 0; margin: 0; }
 /* hũ 3D trên miếng vá jean ở trang chủ: tràn ra ngoài vòng tròn một chút cho nổi */
 .hero-jar3d { position: absolute; inset: -4% 4% 0; z-index: 1; filter: drop-shadow(8px 14px 10px rgba(20, 30, 50, 0.35)); }

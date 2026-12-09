@@ -1,14 +1,14 @@
-// Từng món bỏ vào hũ (bánh, kẹo, đồ riêng, phụ kiện) và cách xếp chúng trong mỗi ô.
+// Từng món bỏ vào hũ (bánh, kẹo, đồ riêng) và cách xếp chúng trong mỗi ô.
 // Mỗi món là một Object3D đặt sẵn ở vị trí cuối; trình xem trực tiếp lấy vị trí này làm đích cho hiệu ứng thả rơi.
 import * as THREE from 'three';
-import type { DecorCode, MenuCode } from '../catalog.ts';
+import type { MenuCode } from '../catalog.ts';
 import {
   APOTHEM, FILL_TOP, FLOOR, LAYER_H, MOUTH_R, NECK_H, NECK_Y, R, WALL,
   hsl, jitter, mat4, mergeColored, mesh, paint, rng, roundedHexShape,
   type Materials, type Rand,
 } from './kit.ts';
 
-export type PieceKind = 'fall' | 'bow' | 'sticker' | 'grow' | 'static';
+export type PieceKind = 'fall' | 'grow' | 'static';
 export type Piece = { obj: THREE.Object3D; slot: number; kind: PieceKind };
 
 const V2 = (pts: number[][]) => pts.map(([x, y]) => new THREE.Vector2(x, y));
@@ -160,93 +160,6 @@ function marshmallow(k: PieceKit, color: number) {
 }
 
 // ---------- Hình trái tim (sáp niêm phong, tim giấy) ----------
-function heartShape(size: number) {
-  const s = new THREE.Shape();
-  const k = size / 16;
-  s.moveTo(0, -6 * k);
-  s.bezierCurveTo(-2 * k, -4 * k, -8 * k, -1 * k, -8 * k, 3 * k);
-  s.bezierCurveTo(-8 * k, 7 * k, -3 * k, 8.5 * k, 0, 5 * k);
-  s.bezierCurveTo(3 * k, 8.5 * k, 8 * k, 7 * k, 8 * k, 3 * k);
-  s.bezierCurveTo(8 * k, -1 * k, 2 * k, -4 * k, 0, -6 * k);
-  return s;
-}
-// ---------- Phụ kiện ----------
-function starGeo() {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    const r = i % 2 ? 0.0026 : 0.0054;
-    if (i === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  s.closePath();
-  return new THREE.ExtrudeGeometry(s, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0011, bevelSegments: 4 }).rotateX(-Math.PI / 2);
-}
-function driedFlowers(rand: Rand) {
-  const parts: { geo: THREE.BufferGeometry; color?: string; matrix?: THREE.Matrix4 }[] = [];
-  const bud = new THREE.IcosahedronGeometry(0.0012, 1);
-  for (let s = 0; s < 7; s++) {
-    const a = jitter(rand, 0.5), len = 0.026 + rand() * 0.012;
-    const tip = new THREE.Vector3(Math.sin(a) * len * 0.5, len, jitter(rand, 0.006));
-    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(tip.x * 0.3, len * 0.55, tip.z * 0.5), tip);
-    parts.push({ geo: new THREE.TubeGeometry(curve, 10, 0.00042, 5, false), color: '#7C8F5A' });
-    for (let b = 0; b < 7; b++) {
-      const sc = 0.7 + rand() * 0.7;
-      parts.push({ geo: bud, color: rand() > 0.35 ? '#FFFFFF' : '#E6D8F2', matrix: mat4([tip.x + jitter(rand, 0.004), tip.y + jitter(rand, 0.003), tip.z + jitter(rand, 0.004)], [0, 0, 0], [sc, sc, sc]) });
-    }
-  }
-  // dây buộc bó hoa
-  parts.push({ geo: new THREE.TorusGeometry(0.0018, 0.0006, 6, 16).rotateX(Math.PI / 2), color: '#B3202A', matrix: mat4([0, 0.008, 0]) });
-  return mergeColored(parts);
-}
-function bow(k: PieceKit) {
-  const g = new THREE.Group();
-  const loop = k.geo('bow-loop', () => new THREE.TorusGeometry(0.0062, 0.0021, 10, 36).scale(1, 0.62, 0.42));
-  const knot = k.geo('bow-knot', () => new THREE.SphereGeometry(0.0032, 16, 12).scale(1, 1.1, 0.8));
-  const tail = k.geo('bow-tail', () => {
-    const s = new THREE.Shape();
-    s.moveTo(-0.0024, 0); s.lineTo(0.0024, 0); s.lineTo(0.0034, -0.019); s.lineTo(0.0005, -0.0165); s.lineTo(-0.0016, -0.0195); s.closePath();
-    return new THREE.ExtrudeGeometry(s, { depth: 0.0008, bevelEnabled: true, bevelSize: 0.0003, bevelThickness: 0.0003, bevelSegments: 2 });
-  });
-  g.add(mesh(loop, k.m.red, [-0.0068, 0.001, 0], [0, 0, 0.35]));
-  g.add(mesh(loop, k.m.red, [0.0068, 0.001, 0], [0, 0, -0.35]));
-  g.add(mesh(knot, k.m.red));
-  g.add(mesh(tail, k.m.red, [-0.001, -0.001, -0.0004], [0, 0, -0.3]));
-  g.add(mesh(tail, k.m.red, [0.001, -0.001, -0.0004], [0, Math.PI, 0.3]));
-  return g;
-}
-function catSticker(k: PieceKit) {
-  const g = new THREE.Group();
-  const head = (s: number) => {
-    const sh = new THREE.Shape();
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= 64; i++) {
-      const t = (i / 64) * Math.PI * 2;
-      pts.push([Math.cos(t) * 0.0105 * s, Math.sin(t) * 0.0088 * s - 0.001]);
-    }
-    sh.moveTo(...pts[0]);
-    for (let i = 1; i < pts.length; i++) {
-      const t = (i / 64) * Math.PI * 2;
-      // hai tai nhọn ở 55° và 125°
-      if (Math.abs(t - 0.96) < 0.05) sh.lineTo(0.0098 * s, 0.0145 * s);
-      else if (Math.abs(t - 2.18) < 0.05) sh.lineTo(-0.0098 * s, 0.0145 * s);
-      else sh.lineTo(...pts[i]);
-    }
-    return new THREE.ShapeGeometry(sh, 4);
-  };
-  g.add(mesh(k.geo('cat-border', () => head(1.2)), k.m.paperWhite, [0, 0, 0]));
-  g.add(mesh(k.geo('cat-head', () => head(1)), k.m.black, [0, 0, 0.0002]));
-  const eye = k.geo('cat-eye', () => new THREE.CircleGeometry(0.0027, 20).scale(0.8, 1.1, 1));
-  const pupil = k.geo('cat-pupil', () => new THREE.CircleGeometry(0.0013, 16));
-  for (const x of [-0.0042, 0.0042]) {
-    g.add(mesh(eye, k.m.white, [x, 0.0002, 0.0004]));
-    g.add(mesh(pupil, k.m.black, [x + 0.0006, -0.0002, 0.0006]));
-  }
-  g.add(mesh(k.geo('cat-nose', () => new THREE.CircleGeometry(0.0009, 3).rotateZ(-Math.PI / 2)), k.m.redGloss, [0, -0.0032, 0.0005]));
-  g.traverse((o) => { o.castShadow = false; });
-  return g;
-}
-
-// ---------- Giáng sinh ----------
 function candyCaneGeo() {
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 10; i++) pts.push(new THREE.Vector3(0, i * 0.0042, 0));
@@ -339,42 +252,6 @@ export function xmasPieces(k: PieceKit): Piece[] {
   out.push({ obj: place(mesh(cane, k.m.vertexGloss), [0.012, y - 0.006, -0.008], [-0.1, 2.4, -0.12]), slot: 2, kind: 'fall' });
   out.push({ obj: place(mesh(k.geo('xtree', () => flatCookie('tree')), k.m.vertex), [0.008, y + 0.008, 0.011], [-0.5, 0.2, 0.1]), slot: 2, kind: 'fall' });
   out.push({ obj: place(mesh(k.geo('xsanta', () => flatCookie('santa')), k.m.vertex), [-0.006, y + 0.009, -0.012], [0.55, 0.4, 0]), slot: 2, kind: 'fall' });
-  return out;
-}
-
-// Phụ kiện: rắc trên cùng (sao, tim, hoa khô), thắt ở cổ (nơ), dán lên thân (sticker)
-export function decorPieces(k: PieceKit, decor: DecorCode[]): Piece[] {
-  const out: Piece[] = [];
-  const top = FILL_TOP - 0.003;
-  for (const d of decor) {
-    const rand = rng('decor-' + d);
-    if (d === 'sao-giay')
-      for (let i = 0; i < 9; i++) {
-        const a = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * 0.024;
-        out.push({ obj: place(mesh(k.geo('star', starGeo), k.m.star[i % k.m.star.length]), [Math.cos(a) * rr, top + rand() * 0.004, Math.sin(a) * rr], [jitter(rand, 0.6), rand() * 6, jitter(rand, 0.6)]), slot: 3, kind: 'fall' });
-      }
-    if (d === 'tim-giay')
-      for (let i = 0; i < 6; i++) {
-        const a = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * 0.024;
-        const geo = k.geo('heart', () => new THREE.ExtrudeGeometry(heartShape(0.0105), { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0009, bevelSize: 0.0007, bevelSegments: 3 }).rotateX(-Math.PI / 2));
-        out.push({ obj: place(mesh(geo, k.m.heart[i % k.m.heart.length]), [Math.cos(a) * rr, top + 0.001 + rand() * 0.004, Math.sin(a) * rr], [jitter(rand, 0.5), rand() * 6, jitter(rand, 0.5)]), slot: 3, kind: 'fall' });
-      }
-    if (d === 'hoa-kho')
-      out.push({ obj: place(mesh(k.geo('dried', () => driedFlowers(rng('dried'))), k.m.vertex), [-0.012, top - 0.002, -0.006], [0.15, 0.8, 1.15]), slot: 3, kind: 'fall' });
-    if (d === 'no-ruy-bang') {
-      const a = Math.PI * 0.62; // trước-trái, không đè nút dây thừng
-      const obj = place(bow(k), [Math.cos(a) * (MOUTH_R + 0.0038), NECK_Y + NECK_H * 0.3, Math.sin(a) * (MOUTH_R + 0.0038)], [0.1, Math.PI / 2 - a, 0]);
-      out.push({ obj, slot: 4, kind: 'bow' });
-    }
-    if (d === 'sticker-meo') {
-      const phi = (Math.PI * 5) / 6; // mặt trước-trái
-      const n = new THREE.Vector3(Math.cos(phi), 0, Math.sin(phi));
-      const obj = catSticker(k);
-      obj.position.copy(n.clone().multiplyScalar(APOTHEM + 0.0004)).setY(0.026);
-      obj.rotation.set(0, Math.atan2(n.x, n.z), -0.12);
-      out.push({ obj, slot: 4, kind: 'sticker' });
-    }
-  }
   return out;
 }
 
