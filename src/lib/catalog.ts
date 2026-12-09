@@ -9,19 +9,46 @@ export type MenuItem = {
   moTaPhan: string;
   giaPhan: number;
   chiHcm: boolean;
-  thuTuLop: number; // 1 = dưới đáy
+  thuTuLop: number; // thứ tự gợi ý (đáy → miệng), dùng để chọn file .glb dựng sẵn
+  theTich: number; // phần chiều cao hũ một phần món chiếm khi đổ vào: đo bằng mô phỏng rơi (physics.ts), mặt trên đống món / chiều cao lòng hũ
   mau: string; // màu dùng cho hình minh họa và mô hình 3D
 };
 
 export const MENU: MenuItem[] = [
-  { ma: 'cookie', ten: 'Bánh cookie', tenNgan: 'Cookie', moTaPhan: 'khoảng 67 g', giaPhan: 20000, chiHcm: false, thuTuLop: 1, mau: '#B9773B' },
-  { ma: 'dau-bong-hoa', ten: 'Bánh vị dâu và kẹo bông hoa', tenNgan: 'Dâu & bông hoa', moTaPhan: '1/3 hộp bánh và 1/3 gói kẹo', giaPhan: 19000, chiHcm: false, thuTuLop: 2, mau: '#E58A9A' },
-  { ma: 'macaron', ten: 'Macaron', tenNgan: 'Macaron', moTaPhan: '2 cái', giaPhan: 25000, chiHcm: true, thuTuLop: 3, mau: '#9CC9E0' },
-  { ma: 'marshmallow', ten: 'Kẹo marshmallow', tenNgan: 'Marshmallow', moTaPhan: '1/2 gói', giaPhan: 15000, chiHcm: false, thuTuLop: 4, mau: '#F3E3EC' },
-  { ma: 'do-rieng', ten: 'Để trống cho đồ riêng', tenNgan: 'Đồ riêng', moTaPhan: 'thư tay, ảnh, vé kỷ niệm', giaPhan: 0, chiHcm: false, thuTuLop: 5, mau: 'transparent' },
+  { ma: 'cookie', ten: 'Bánh cookie', tenNgan: 'Cookie', moTaPhan: 'khoảng 67 g', giaPhan: 20000, chiHcm: false, thuTuLop: 1, theTich: 0.25, mau: '#B9773B' },
+  { ma: 'dau-bong-hoa', ten: 'Bánh vị dâu và kẹo bông hoa', tenNgan: 'Dâu & bông hoa', moTaPhan: '1/3 hộp bánh và 1/3 gói kẹo', giaPhan: 19000, chiHcm: false, thuTuLop: 2, theTich: 0.19, mau: '#E58A9A' },
+  { ma: 'macaron', ten: 'Macaron', tenNgan: 'Macaron', moTaPhan: '2 cái', giaPhan: 25000, chiHcm: true, thuTuLop: 3, theTich: 0.23, mau: '#9CC9E0' },
+  { ma: 'marshmallow', ten: 'Kẹo marshmallow', tenNgan: 'Marshmallow', moTaPhan: '1/2 gói', giaPhan: 15000, chiHcm: false, thuTuLop: 4, theTich: 0.32, mau: '#F3E3EC' },
+  { ma: 'do-rieng', ten: 'Để trống cho đồ riêng', tenNgan: 'Đồ riêng', moTaPhan: 'thư tay, ảnh, vé kỷ niệm', giaPhan: 0, chiHcm: false, thuTuLop: 5, theTich: 0.2, mau: 'transparent' },
 ];
 
+// Thêm món tới khi hũ đầy 90%; 10% trên cùng chừa cho phụ kiện (sao giấy, tim, hoa khô)
+export const JAR_CAPACITY = 0.9;
+
 export const MENU_BY_CODE = Object.fromEntries(MENU.map((m) => [m.ma, m])) as Record<MenuCode, MenuItem>;
+
+// Phụ kiện trang trí tặng kèm hũ tự ghép, không tính tiền (mỗi loại tối đa 1)
+export type DecorCode = 'sao-giay' | 'tim-giay' | 'hoa-kho' | 'no-ruy-bang' | 'sticker-meo';
+export const DECOR: { ma: DecorCode; ten: string; moTa: string; mau: string }[] = [
+  { ma: 'sao-giay', ten: 'Sao giấy may mắn', moTa: 'rắc lên trên cùng', mau: '#F2C14E' },
+  { ma: 'tim-giay', ten: 'Tim giấy', moTa: 'rắc lên trên cùng', mau: '#D93B48' },
+  { ma: 'hoa-kho', ten: 'Hoa khô baby', moTa: 'cài trên cùng', mau: '#EADFF2' },
+  { ma: 'no-ruy-bang', ten: 'Nơ ruy băng đỏ', moTa: 'thắt ở cổ hũ', mau: '#B3202A' },
+  { ma: 'sticker-meo', ten: 'Sticker mèo đen', moTa: 'dán lên thân hũ', mau: '#1F1A17' },
+];
+export const DECOR_BY_CODE = Object.fromEntries(DECOR.map((d) => [d.ma, d])) as Record<DecorCode, (typeof DECOR)[number]>;
+
+// Kiểu thiệp hạt giống đặt trước hũ; khách viết lời nhắn, Hũ Thương viết tay lại lên thiệp thật
+export type CardStyle = 'hat-giong' | 'kraft' | 'hoa-nhi' | 'meo-den' | 'giang-sinh';
+export const CARD_STYLES: { ma: CardStyle; ten: string; nen: string; muc: string; vien: string }[] = [
+  { ma: 'hat-giong', ten: 'Giấy hạt giống mộc', nen: '#F4EEDF', muc: '#5A3A2A', vien: '#C9B79A' },
+  { ma: 'kraft', ten: 'Kraft nâu', nen: '#C99A6B', muc: '#3B2414', vien: '#8E6438' },
+  { ma: 'hoa-nhi', ten: 'Hồng hoa nhí', nen: '#F8DDE3', muc: '#8A2335', vien: '#E58A9A' },
+  { ma: 'meo-den', ten: 'Mèo đen Hũ Thương', nen: '#F2EEE6', muc: '#1F1A17', vien: '#7A2424' },
+  { ma: 'giang-sinh', ten: 'Giáng sinh', nen: '#FBF3E6', muc: '#8E1A1F', vien: '#2F6B3A' },
+];
+export const CARD_BY_CODE = Object.fromEntries(CARD_STYLES.map((c) => [c.ma, c])) as Record<CardStyle, (typeof CARD_STYLES)[number]>;
+export const CARD_MSG_MAX = 120;
 
 export const BASE_JAR_PRICE = 69000;
 export const CUSTOM_SKU = 'HT-TG';
@@ -108,7 +135,7 @@ export const PRODUCTS: Product[] = [
     thanhPhan: [{ mon: 'Kẹo marshmallow', soLuong: '1 gói' }, { mon: 'Marshmallow Noel', soLuong: '2 cái' }, { mon: 'Kẹo gậy', soLuong: '2 cái' }, ...goiChung, { mon: 'Tem, dây thừng, tag', soLuong: '1 bộ' }, { mon: 'Hộp giấy, giấy rơm', soLuong: '1 bộ' }],
     chiHcm: false, chiWeb: false, gioiHan: 30,
     hanChot: { tinh: '2026-12-18T23:59:59+07:00', hcm: '2026-12-21T23:59:59+07:00', nhanToiDa: '2026-12-24' },
-    model: 'hu_giang-sinh.glb', cauHinhGanNhat: ['marshmallow', 'marshmallow', 'marshmallow'],
+    model: 'hu_giang-sinh.glb', cauHinhGanNhat: ['dau-bong-hoa', 'marshmallow', 'marshmallow'],
     anh: ['/images/sp/hu-giang-sinh-1.webp', '/images/sp/hu-giang-sinh-2.webp'], nhan: [],
     linkShopee: '', linkTiktokShop: '',
   },

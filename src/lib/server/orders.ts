@@ -3,7 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import QRCode from 'qrcode';
 import type { ISql as Sql } from 'postgres'; // chung cho pool và transaction
 import { DAILY_JAR_CAP, PRODUCT_BY_SKU, QR_HOLD_HOURS, REUSED_SKU, XMAS_SKU } from '@/lib/catalog';
-import { quote, type ItemInput, type PricedLine, type Voucher } from '@/lib/domain/pricing';
+import { quote, type ItemInput, type PricedLine, type TuyChon, type Voucher } from '@/lib/domain/pricing';
 import { hasMacaron, jarCount, MSG, orderProblems } from '@/lib/domain/rules';
 import { normalizePhone, maskPhone } from '@/lib/domain/phone';
 import { PROVINCES } from '@/lib/domain/provinces';
@@ -129,7 +129,7 @@ export function parseCheckout(b: Record<string, unknown>): Checkout {
 
   return {
     ten, sdt: sdt!, email: email || null, giaoCho, tenNguoiNhan, sdtNguoiNhan, tinh, phuongXa, soNhaDuong, ngay, ghiChu,
-    items: rawItems.map((it) => { const o = obj(it); return { sku: str(o.sku), cauHinh: o.cau_hinh, soLuong: Number(o.so_luong) }; }),
+    items: rawItems.map((it) => { const o = obj(it); return { sku: str(o.sku), cauHinh: o.cau_hinh, tuyChon: o.tuy_chon, soLuong: Number(o.so_luong) }; }),
     voucher: str(b.voucher), phuongThuc: phuongThuc!,
     nguon: str(b.nguon).slice(0, 30) || null, phien: str(b.phien).slice(0, 64) || null,
     giaKhachThay: Number(b.gia_khach_thay), daXemAr: b.da_xem_ar === true,
@@ -196,8 +196,8 @@ export async function createOrder(body: Record<string, unknown>, now = new Date(
       const inserted = await sql`insert into orders ${sql({ ma_don: candidate, ...row })} on conflict (ma_don) do nothing returning ma_don`;
       if (!inserted.length) continue;
       for (const l of q.lines) {
-        await sql`insert into order_items (ma_don, sku, ten, cau_hinh, don_gia, so_luong)
-          values (${candidate}, ${l.sku}, ${l.ten}, ${l.cauHinh ? sql.json(l.cauHinh) : null}, ${l.donGia}, ${l.soLuong})`;
+        await sql`insert into order_items (ma_don, sku, ten, cau_hinh, tuy_chon, don_gia, so_luong)
+          values (${candidate}, ${l.sku}, ${l.ten}, ${l.cauHinh ? sql.json(l.cauHinh) : null}, ${l.tuyChon ? sql.json(l.tuyChon) : null}, ${l.donGia}, ${l.soLuong})`;
       }
       await sql`insert into order_history (ma_don, nguoi, sang, ghi_chu) values (${candidate}, 'khach', ${tt}, 'Đặt hàng')`;
       return candidate;
@@ -221,7 +221,7 @@ export type OrderView = {
   nguoi_nhan: { ten: string; sdt: string };
   dia_chi: string;
   ngay_muon_nhan: string | null;
-  items: { sku: string; ten: string; cau_hinh: string[] | null; don_gia: number; so_luong: number }[];
+  items: { sku: string; ten: string; cau_hinh: string[] | null; tuy_chon: TuyChon | null; don_gia: number; so_luong: number }[];
   tam_tinh: number; giam_gia: number; ma_giam_gia: string | null; phi_giao: number; tong: number;
   phuong_thuc: 'qr' | 'cod';
   trang_thai_tt: PayStatus;
@@ -244,7 +244,7 @@ async function qrFor(ma: string, tong: number): Promise<QrInfo> {
 async function view(o: Record<string, any>, opts: { address: boolean; qr: boolean }): Promise<OrderView> {
   const sql = db();
   const [items, hist] = await Promise.all([
-    sql`select sku, ten, cau_hinh, don_gia, so_luong from order_items where ma_don = ${o.ma_don} order by id`,
+    sql`select sku, ten, cau_hinh, tuy_chon, don_gia, so_luong from order_items where ma_don = ${o.ma_don} order by id`,
     sql`select luc, tu, sang from order_history where ma_don = ${o.ma_don} order by luc, id`,
   ]);
   const tt = effectivePay(o.trang_thai_tt, o.het_han_luc, new Date());
@@ -257,7 +257,8 @@ async function view(o: Record<string, any>, opts: { address: boolean; qr: boolea
     nguoi_nhan: { ten: toNguoiNhan ? o.ten_nguoi_nhan : o.ten, sdt: maskPhone(toNguoiNhan ? o.sdt_nguoi_nhan : o.sdt) },
     dia_chi: opts.address ? `${o.so_nha_duong}, ${o.phuong_xa}, ${o.tinh}` : `${o.phuong_xa}, ${o.tinh}`,
     ngay_muon_nhan: o.ngay_muon_nhan,
-    items: items.map((i) => ({ sku: i.sku, ten: i.ten, cau_hinh: i.cau_hinh, don_gia: i.don_gia, so_luong: i.so_luong })),
+    // Tra cứu bằng số điện thoại (không có token) thì ẩn lời nhắn trên thiệp
+    items: items.map((i) => ({ sku: i.sku, ten: i.ten, cau_hinh: i.cau_hinh, tuy_chon: i.tuy_chon && !opts.address ? { ...i.tuy_chon, loi: '' } : i.tuy_chon, don_gia: i.don_gia, so_luong: i.so_luong })),
     tam_tinh: o.tam_tinh, giam_gia: o.giam_gia, ma_giam_gia: o.ma_giam_gia, phi_giao: o.phi_giao, tong: o.tong,
     phuong_thuc: o.phuong_thuc,
     trang_thai_tt: tt,

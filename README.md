@@ -54,7 +54,8 @@ npm run dev                    # http://localhost:3000
 | Video quay màn hình AR | `public/videos/ar-dat-hu-len-ban.mp4` |
 | Thành phần, chất gây dị ứng, hạn dùng | `FOOD_INFO_MISSING` và `thanhPhan` trong `catalog.ts` |
 | Số ngày nảy mầm, lượng nước cho viên đất | Trang `src/app/(shop)/huong-dan/page.tsx` |
-| Kích thước đo thật (nắp, cổ hũ, cookie, macaron…) | Hằng số đầu file `scripts/build-models.mjs`, rồi `npm run models` |
+| Kích thước đo thật (nắp, cổ hũ, cookie, macaron…) | Hằng số trong `src/lib/jar3d/kit.ts` và `pieces.ts`, rồi `npm run models` |
+| Kiểu thiệp, phụ kiện tặng kèm | `CARD_STYLES`, `DECOR` trong `src/lib/catalog.ts` |
 
 ## Vận hành
 

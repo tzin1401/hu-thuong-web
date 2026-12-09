@@ -1,8 +1,9 @@
 import 'server-only';
 import { randomInt, randomBytes } from 'node:crypto';
-import { MENU_BY_CODE, PRODUCT_BY_SKU, XMAS_SKU, type MenuCode } from '@/lib/catalog';
+import { CARD_BY_CODE, DECOR_BY_CODE, MENU_BY_CODE, PRODUCT_BY_SKU, QR_HOLD_HOURS, XMAS_SKU, type MenuCode } from '@/lib/catalog';
+import type { TuyChon } from '@/lib/domain/pricing';
 import { ACTION_LABEL, allowedActions, applyAction, effectivePay, type AdminAction } from '@/lib/domain/status';
-import { addDays, vnDate } from '@/lib/domain/format';
+import { addDays, isDay, vnDate } from '@/lib/domain/format';
 import { normalizePhone } from '@/lib/domain/phone';
 import { db } from './db';
 import { AppError, str } from './http';
@@ -43,7 +44,7 @@ export async function getOrderAdmin(ma: string) {
   const [o] = await sql`select * from orders where ma_don = ${ma}`;
   if (!o) throw new AppError('KHONG_TIM_THAY', 'Không tìm thấy đơn.', 404);
   const [items, lich_su] = await Promise.all([
-    sql`select sku, ten, cau_hinh, don_gia, so_luong from order_items where ma_don = ${ma} order by id`,
+    sql`select sku, ten, cau_hinh, tuy_chon, don_gia, so_luong from order_items where ma_don = ${ma} order by id`,
     sql`select luc, nguoi, tu, sang, ghi_chu from order_history where ma_don = ${ma} order by luc, id`,
   ]);
   const { token_xem, ...rest } = o;
@@ -88,7 +89,9 @@ export async function patchOrder(ma: string, b: Record<string, unknown>) {
       update orders set trang_thai_tt = ${tt}, trang_thai_don = ${don},
         ma_van_don = ${action === 'giao' ? maVanDon : o.ma_van_don},
         ly_do_huy = ${action === 'huy' ? note : o.ly_do_huy},
-        xong_luc = ${done ? sql`now()` : sql`xong_luc`}
+        xong_luc = ${done ? sql`now()` : sql`xong_luc`},
+        -- Trả về chờ chuyển khoản thì gia hạn giữ đơn, để đơn không hết hạn ngay và khách còn bấm lại được
+        het_han_luc = ${action === 'chua_nhan_tien' ? sql`greatest(het_han_luc, now() + make_interval(hours => ${QR_HOLD_HOURS}))` : sql`het_han_luc`}
       where ma_don = ${ma}`;
     const tu = next.tt ? state.tt : o.trang_thai_don;
     const sang = next.tt ?? next.don!;
@@ -130,7 +133,7 @@ export async function calendar(tu: string, den: string) {
     select ma_don, ngay_muon_nhan as ngay, so_hu, co_macaron, ten, trang_thai_don, trang_thai_tt
     from don_hieu_luc where ngay_muon_nhan between ${tu}::date and ${den}::date order by ngay_muon_nhan, tao_luc`;
   const items = orders.length
-    ? await sql`select ma_don, sku, cau_hinh, so_luong from order_items where ma_don = any(${orders.map((o) => o.ma_don as string)}::text[])`
+    ? await sql`select ma_don, sku, cau_hinh, tuy_chon, so_luong from order_items where ma_don = any(${orders.map((o) => o.ma_don as string)}::text[])`
     : [];
   // Tổng phần ruột cần chuẩn bị theo ngày để đi mua (Phụ lục I)
   const portions: Record<string, Record<string, number>> = {};
@@ -139,6 +142,10 @@ export async function calendar(tu: string, den: string) {
     const p = (portions[day] ??= {});
     if (it.cau_hinh) for (const c of it.cau_hinh as MenuCode[]) if (c !== 'do-rieng') p[MENU_BY_CODE[c].tenNgan] = (p[MENU_BY_CODE[c].tenNgan] ?? 0) + it.so_luong;
     if (!it.cau_hinh) p[PRODUCT_BY_SKU[it.sku]?.ten ?? it.sku] = (p[PRODUCT_BY_SKU[it.sku]?.ten ?? it.sku] ?? 0) + it.so_luong;
+    // Phụ kiện tặng kèm và kiểu thiệp cũng cần chuẩn bị
+    const tc = it.tuy_chon as TuyChon | null;
+    if (tc) for (const name of [...tc.trangTri.map((d) => DECOR_BY_CODE[d]?.ten ?? d), `Thiệp ${CARD_BY_CODE[tc.thiep]?.ten ?? tc.thiep}`])
+      p[name] = (p[name] ?? 0) + it.so_luong;
   }
   return { orders, portions };
 }
@@ -208,6 +215,7 @@ export async function createVoucher(b: Record<string, unknown>) {
   const donToiThieu = Math.trunc(Number(b.don_toi_thieu ?? 0)) || 0;
   const soLan = Math.trunc(Number(b.so_lan_toi_da ?? 1)) || 1;
   const hetHan = str(b.het_han) || null;
+  if (hetHan && !isDay(hetHan)) throw new AppError('VALIDATION', 'Ngày hết hạn chưa đúng.');
   if (!/^[A-Z0-9-]{4,30}$/.test(ma)) throw new AppError('VALIDATION', 'Mã gồm 4–30 ký tự chữ hoa, số hoặc dấu gạch.');
   if (!(giaTri > 0) || (kieu === 'phan_tram' && giaTri > 100)) throw new AppError('VALIDATION', 'Giá trị giảm không hợp lệ.');
   const r = await db()`
@@ -258,7 +266,15 @@ export async function dailyJob() {
   const scrubbed = await sql`
     update orders set ten = '(đã xóa)', sdt = '(đã xóa)', email = null, ten_nguoi_nhan = null, sdt_nguoi_nhan = null,
       so_nha_duong = '(đã xóa)', phuong_xa = '(đã xóa)', ghi_chu = null, xoa_ca_nhan_luc = now()
-    where xoa_ca_nhan_luc is null and xong_luc < now() - interval '30 days' returning ma_don`;
+    where xoa_ca_nhan_luc is null
+      and (xong_luc < now() - interval '30 days'
+        -- Đơn QR hết hạn không có xong_luc (vẫn MOI): tính 30 ngày từ lúc hết hạn
+        or (trang_thai_tt = 'HET_HAN' and het_han_luc < now() - interval '30 days'))
+    returning ma_don`;
+  // Lời nhắn trên thiệp cũng là dữ liệu cá nhân
+  if (scrubbed.length)
+    await sql`update order_items set tuy_chon = jsonb_set(tuy_chon, '{loi}', '""')
+      where tuy_chon ? 'loi' and ma_don = any(${scrubbed.map((r) => r.ma_don as string)}::text[])`;
   await sql`
     update jar_returns set ten = '(đã xóa)', sdt = '(đã xóa)', anh = null, anh_loai = null, ghi_chu = null, xoa_ca_nhan_luc = now()
     where xoa_ca_nhan_luc is null and xu_ly_luc < now() - interval '30 days'`;

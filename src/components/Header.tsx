@@ -32,9 +32,12 @@ export default function Header() {
             {NAV.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
           </nav>
         </div>
-        <Link href="/" className="brand" aria-label="Hũ Thương – trang chủ">Hũ Thương</Link>
+        <Link href="/" className="brand" aria-label="Hũ Thương – trang chủ">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-640.webp" alt="" width={732} height={411} />
+        </Link>
         <button className="icon-btn cart-btn" onClick={openDrawer} aria-label={`Giỏ hàng, ${count} sản phẩm`}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" />
           </svg>
           {count > 0 && <span key={bump} className="cart-count bump">{count}</span>}

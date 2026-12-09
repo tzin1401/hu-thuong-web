@@ -53,6 +53,8 @@ create table if not exists order_items (
   so_luong integer not null check (so_luong between 1 and 20)
 );
 create index if not exists order_items_ma_don on order_items (ma_don);
+-- Thiệp và phụ kiện của hũ tự ghép: {"thiep":"meo-den","loi":"…","trangTri":["no-ruy-bang"]}. Thêm sau, nên dùng alter để chạy lại được
+alter table order_items add column if not exists tuy_chon jsonb;
 
 create table if not exists order_history (
   id bigserial primary key,

@@ -11,17 +11,17 @@
 ```
 Trình duyệt (điện thoại trước, máy tính sau)
  ├─ Trang nội dung (trang chủ, sản phẩm, hướng dẫn, chính sách…)  ← dựng sẵn khi build
- ├─ Phần chạy ở client: giỏ (localStorage) · Tự ghép (<model-viewer>) · gửi sự kiện (sendBeacon)
+ ├─ Phần chạy ở client: giỏ (localStorage) · Tự ghép (three.js vẽ trực tiếp + vật lý cannon-es; AR qua <model-viewer> ẩn) · gửi sự kiện (sendBeacon)
  └─ fetch /api/*
           │
 Vercel (Node.js runtime)
  ├─ src/proxy.ts ........ chặn /admin, /api/admin khi chưa đăng nhập
  ├─ src/app/api/* ....... route handler mỏng: đọc dữ liệu → lib/domain → lib/server → JSON
  ├─ Cron 03:00 VN ....... /api/cron/daily (đơn hết hạn, xóa thông tin cá nhân quá 30 ngày, dọn bảng gioi_han)
- └─ public/models/ ...... 37 file .glb dựng sẵn bằng scripts/build-models.mjs
+ └─ public/models/ ...... 37 file .glb dựng sẵn bằng scripts/build-models.mjs (chỉ để AR Android không có WebXR)
           │
 Supabase Postgres (Transaction pooler, cổng 6543)
- └─ supabase/schema.sql: orders, order_items, order_history, vouchers, jar_returns (ảnh bytea),
+ └─ supabase/schema.sql: orders, order_items (tuy_chon: thiệp + lời nhắn + phụ kiện), order_history, vouchers, jar_returns (ảnh bytea),
     ar_feedback, events, gioi_han + view don_hieu_luc. Bật RLS, không có policy → chỉ máy chủ đọc/ghi.
 
 Bên ngoài (làm tay): app TPBank để đối soát · Viettel Post
@@ -43,7 +43,7 @@ Bên ngoài (làm tay): app TPBank để đối soát · Viettel Post
 | 8 | Đăng nhập admin | Cookie ký HMAC (Web Crypto). Kiểm tra ở `proxy.ts` **và** trong từng `/api/admin/*` | Chỉ chặn ở proxy là chưa đủ |
 | 9 | Chống spam, khóa đăng nhập | Bảng `gioi_han(khoa, luc)`, IP được băm | Serverless không đếm trong RAM được |
 | 10 | Mã QR | Máy chủ tự tạo chuỗi VietQR + CRC16, vẽ bằng `qrcode` | Không phụ thuộc dịch vụ ngoài. Có test |
-| 11 | 3D/AR | 37 file .glb **dựng sẵn**, `<model-viewer>` chỉ nạp ở client | Scene Viewer cần URL file công khai |
+| 11 | 3D/AR | Hình khối dùng chung ở `src/lib/jar3d/`: trang Tự ghép vẽ trực tiếp (mở nắp, từng món rơi theo vật lý, thiệp bấm phóng to để viết). AR xuất đúng cảnh đang xem ra .glb (có chữ trên thiệp); Android không có WebXR thì dùng .glb dựng sẵn | Scene Viewer cần URL file công khai |
 | 12 | Ảnh cấu hình hũ ở giỏ, trang đơn, admin | **Hình SVG `JarArt` vẽ theo 3 ô** | Không cần chụp `toBlob()`, upload hay Storage. Người xếp hũ vẫn thấy đúng thứ tự lớp |
 | 13 | Ảnh khách gửi khi đăng ký gửi lại hũ | Lưu `bytea` trong `jar_returns` (≤ 3 MB, jpg/png/webp), admin xem qua `/api/admin/returns/[id]/anh` | Bỏ được Supabase Storage và khóa service role |
 | 14 | Kiểu API | Route handler `/api/*` theo Phụ lục E, không dùng Server Actions | Cron và sendBeacon cần URL cố định |
@@ -76,7 +76,7 @@ hu-thuong-web/
    │  │                        provinces, format + domain.test.ts
    │  ├─ server/               chỉ máy chủ: env, db, orders, admin, admin-auth, rate-limit, events, csv, http
    │  └─ client/               store (giỏ), track (sự kiện), api, useStock
-   └─ components/              Header, Footer, CartDrawer, ProductGrid, JarArt, JarViewer, Studio,
+   └─ components/              Header, Footer, CartDrawer, ProductGrid, JarArt, Jar3D, Stickers, Studio,
                                CheckoutForm, OrderView, admin/AdminApp…
 ```
 
@@ -103,7 +103,7 @@ hu-thuong-web/
 | Bảng `products`, `menu_items`, `budget_suggestions` | `catalog.ts` | Bớt 3 bảng và bước seed |
 | supabase-js + Storage + service role key | postgres.js nối thẳng DB; ảnh lưu `bytea` | Có giao dịch thật; chỉ cần 1 biến `DATABASE_URL` |
 | Ảnh cấu hình chụp `toBlob()` rồi upload | Hình SVG vẽ theo cấu hình | Bớt upload, bớt bucket |
-| Poster .webp cho model-viewer | Chưa có; hiện chữ "Đang mở hũ…" khi tải | File .glb nhỏ (57–160 KB) nên tải nhanh |
+| Poster .webp cho model-viewer | Chưa có; hiện chữ "Đang mở hũ…" khi tải | three.js chỉ tải khi mở trang Tự ghép hoặc bấm "Xem 3D"; .glb dựng sẵn 1,3–2,4 MB chỉ tải khi mở AR trên Android |
 | Ô Phường/Xã là danh sách chọn | Ô nhập tay | Chưa có danh sách 3.321 phường/xã sau sáp nhập |
 | Ảnh dán từ ảnh thật IMG_0959–1249 | Màu trơn | Máy dựng chưa có ảnh; có ảnh thì thêm texture vào script |
 

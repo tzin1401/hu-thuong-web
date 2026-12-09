@@ -60,7 +60,8 @@ const BEFORE_SHIPPING: OrderStatus[] = ['MOI', 'DA_XAC_NHAN', 'DANG_XEP_HU'];
 export function applyAction(s: OrderState, a: AdminAction): Partial<Pick<OrderState, 'tt' | 'don'>> | null {
   switch (a) {
     case 'da_nhan_tien':
-      return s.phuongThuc === 'qr' && (s.tt === 'CHO_THANH_TOAN' || s.tt === 'CHO_DOI_SOAT') && s.don !== 'DA_HUY'
+      // Gồm cả HET_HAN: khách chuyển khoản trễ thì quản trị vẫn ghi nhận được tiền đã vào tài khoản
+      return s.phuongThuc === 'qr' && (s.tt === 'CHO_THANH_TOAN' || s.tt === 'CHO_DOI_SOAT' || s.tt === 'HET_HAN') && s.don !== 'DA_HUY'
         ? { tt: 'DA_THANH_TOAN' } : null;
     case 'chua_nhan_tien':
       return s.tt === 'CHO_DOI_SOAT' ? { tt: 'CHO_THANH_TOAN' } : null;

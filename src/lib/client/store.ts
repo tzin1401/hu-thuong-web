@@ -2,10 +2,10 @@
 // Giỏ hàng lưu trong localStorage (§4.4) + trạng thái giao diện nhỏ (ngăn kéo giỏ, thông báo).
 import { useSyncExternalStore } from 'react';
 import { CARD_SKU, CUSTOM_SKU, PRODUCT_BY_SKU, type MenuCode } from '@/lib/catalog';
-import { lineKey, normalizeConfig } from '@/lib/domain/pricing';
+import { lineKey, normalizeConfig, normalizeOptions, type TuyChon } from '@/lib/domain/pricing';
 import { MAX_CARDS, MAX_PER_LINE } from '@/lib/domain/rules';
 
-export type CartItem = { id: string; sku: string; cauHinh: MenuCode[] | null; soLuong: number };
+export type CartItem = { id: string; sku: string; cauHinh: MenuCode[] | null; tuyChon?: TuyChon | null; soLuong: number };
 type Toast = { msg: string; error?: boolean; id: number };
 type State = { items: CartItem[]; drawer: boolean; toast: Toast | null; bump: number; ready: boolean };
 
@@ -22,7 +22,7 @@ const valid = (i: CartItem) =>
 function read(): CartItem[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(raw) ? raw.filter(valid) : [];
+    return Array.isArray(raw) ? raw.filter(valid).map((i: CartItem) => ({ ...i, tuyChon: i.sku === CUSTOM_SKU ? normalizeOptions(i.tuyChon) : null })) : [];
   } catch {
     return [];
   }
@@ -60,14 +60,15 @@ export function showToast(msg: string, error = false) {
   toastTimer = setTimeout(() => set({ toast: null }), 3000);
 }
 
-export function addItem(sku: string, cauHinh: MenuCode[] | null = null, qty = 1, silent = false) {
+export function addItem(sku: string, cauHinh: MenuCode[] | null = null, qty = 1, silent = false, tuyChon: unknown = null) {
   start();
   const o = sku === CUSTOM_SKU ? normalizeConfig(cauHinh) : null;
-  const key = lineKey(sku, o);
+  const tc = sku === CUSTOM_SKU ? normalizeOptions(tuyChon) : null;
+  const key = lineKey(sku, o, tc);
   const items = [...state.items];
-  const i = items.findIndex((x) => lineKey(x.sku, x.cauHinh) === key);
+  const i = items.findIndex((x) => lineKey(x.sku, x.cauHinh, x.tuyChon ?? null) === key);
   if (i >= 0) items[i] = { ...items[i], soLuong: Math.min(maxQty(sku), items[i].soLuong + qty) };
-  else items.push({ id: crypto.randomUUID(), sku, cauHinh: o, soLuong: Math.min(maxQty(sku), qty) });
+  else items.push({ id: crypto.randomUUID(), sku, cauHinh: o, tuyChon: tc, soLuong: Math.min(maxQty(sku), qty) });
   set({ items, bump: state.bump + 1 }, true);
   if (!silent) showToast('Đã thêm vào giỏ');
 }
@@ -79,16 +80,18 @@ export function setQty(id: string, n: number) {
 export const removeItem = (id: string) => set({ items: state.items.filter((x) => x.id !== id) }, true);
 export const clearCart = () => set({ items: [] }, true);
 
-// Sửa hũ tự ghép từ giỏ: cập nhật đúng món đó; trùng cấu hình với món khác thì gộp
-export function updateConfig(id: string, cauHinh: MenuCode[]) {
+// Sửa hũ tự ghép từ giỏ: cập nhật đúng món đó; trùng cấu hình, thiệp và phụ kiện với món khác thì gộp
+export function updateConfig(id: string, cauHinh: MenuCode[], tuyChon: unknown = null) {
   start();
   const o = normalizeConfig(cauHinh);
+  const tc = normalizeOptions(tuyChon);
   const cur = state.items.find((x) => x.id === id);
   if (!o || !cur) return false;
-  const dup = state.items.find((x) => x.id !== id && x.sku === CUSTOM_SKU && x.cauHinh?.join() === o.join());
+  const key = lineKey(CUSTOM_SKU, o, tc);
+  const dup = state.items.find((x) => x.id !== id && lineKey(x.sku, x.cauHinh, x.tuyChon ?? null) === key);
   const items = dup
     ? state.items.filter((x) => x.id !== id).map((x) => (x === dup ? { ...x, soLuong: Math.min(MAX_PER_LINE, x.soLuong + cur.soLuong) } : x))
-    : state.items.map((x) => (x.id === id ? { ...x, cauHinh: o } : x));
+    : state.items.map((x) => (x.id === id ? { ...x, cauHinh: o, tuyChon: tc } : x));
   set({ items }, true);
   showToast('Đã lưu thay đổi');
   return true;

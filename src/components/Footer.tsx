@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SOCIAL } from '@/lib/catalog';
+import { Sticker } from './Stickers';
 
 const social = [
   ['Shopee', SOCIAL.shopee], ['TikTok Shop', SOCIAL.tiktokShop], ['TikTok', SOCIAL.tiktok],
@@ -9,12 +10,18 @@ const social = [
 export default function Footer() {
   return (
     <footer className="site-footer">
-      <div className="container">
+      <div className="container" style={{ position: 'relative' }}>
+        <div className="footer-patch" aria-hidden>
+          <Sticker name="star" size={78} className="spin-slow" />
+          <Sticker name="cat" size={70} style={{ marginLeft: -10 }} />
+        </div>
         <div className="footer-cols">
           <div>
-            <div className="brand" style={{ color: 'var(--surface)' }}>Hũ Thương</div>
-            <p className="small" style={{ marginTop: 12 }}>
-              <em>Made to be loved twice.</em> Món quà được thương lần đầu khi mở hũ, và thương lần nữa khi hạt nảy mầm.
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="footer-logo" src="/brand/logo-640.webp" alt="Hũ Thương" width={732} height={411} loading="lazy" />
+            <p className="small" style={{ marginTop: 16 }}>
+              <span className="hand" style={{ fontSize: 22, color: 'var(--butter)' }}>Made to be loved twice.</span><br />
+              Món quà được thương lần đầu khi mở hũ, và thương lần nữa khi hạt nảy mầm.
             </p>
           </div>
           <div>

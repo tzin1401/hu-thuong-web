@@ -33,7 +33,9 @@ export function readCookie(req: Request, name: string) {
   const raw = req.headers.get('cookie') ?? '';
   for (const part of raw.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k === name) {
+      try { return decodeURIComponent(v.join('=')); } catch { return undefined; } // cookie hỏng = chưa đăng nhập, không làm sập proxy
+    }
   }
   return undefined;
 }

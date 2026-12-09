@@ -1,4 +1,4 @@
-// Hình minh họa hũ lục giác vẽ bằng SVG theo cấu hình 3 ô (đáy → miệng).
+// Hình minh họa hũ lục giác vẽ bằng SVG theo các phần món (đáy → miệng), mỗi phần cao theo thể tích.
 // Dùng ở giỏ hàng, trang đơn, quản trị (người xếp hũ nhìn để xếp đúng) và làm hình tạm khi chưa có ảnh thật.
 import { MENU_BY_CODE, PRODUCT_BY_SKU, type MenuCode } from '@/lib/catalog';
 
@@ -84,7 +84,9 @@ export default function JarArt({ variant, className, title }: { variant: JarVari
     );
   const layers: (MenuCode | 'xmas' | 'soil')[] = variant === 'xmas' ? ['marshmallow', 'xmas', 'marshmallow']
     : variant === 'plant' ? ['soil', 'soil', 'soil'] : variant;
-  const top = 68, bottom = 222, h = (bottom - top) / 3;
+  const top = 68, bottom = 222;
+  const share = (c: (typeof layers)[number]) => (c === 'xmas' || c === 'soil' ? 1 / 3 : MENU_BY_CODE[c].theTich);
+  const ys = layers.map((_, i) => bottom - layers.slice(0, i + 1).reduce((s, c) => s + share(c), 0) * (bottom - top));
   return (
     <svg viewBox="0 0 200 250" className={className} role="img" aria-label={title ?? 'Hũ quà Hũ Thương'}>
       <defs>
@@ -92,7 +94,7 @@ export default function JarArt({ variant, className, title }: { variant: JarVari
       </defs>
       <g clipPath="url(#jar-in)">
         {layers.map((code, i) => {
-          const y = bottom - (i + 1) * h;
+          const y = ys[i], h = share(code) * (bottom - top);
           if (code === 'soil') return <rect key={i} x="40" y={i === 2 ? y + 22 : y} width="120" height={i === 2 ? h - 22 : h} fill="#5B3F2A" />;
           if (code === 'xmas')
             return (

@@ -18,10 +18,10 @@ export async function api<T>(url: string, body?: unknown): Promise<{ ok: true; d
 }
 
 export type Quote = {
-  lines: { sku: string; ten: string; cau_hinh: string[] | null; don_gia: number; so_luong: number; thanh_tien: number }[];
+  lines: { sku: string; ten: string; cau_hinh: string[] | null; tuy_chon: unknown; don_gia: number; so_luong: number; thanh_tien: number }[];
   invalid: unknown[]; tam_tinh: number; giam_gia: number; voucher: string | null; phi_giao: number | null; tong: number;
   canh_bao: string[]; loi: string[];
 };
 
-export const toApiItems = (items: { sku: string; cauHinh: string[] | null; soLuong: number }[]) =>
-  items.map((i) => ({ sku: i.sku, cau_hinh: i.cauHinh ?? undefined, so_luong: i.soLuong }));
+export const toApiItems = (items: { sku: string; cauHinh: string[] | null; tuyChon?: unknown; soLuong: number }[]) =>
+  items.map((i) => ({ sku: i.sku, cau_hinh: i.cauHinh ?? undefined, tuy_chon: i.tuyChon ?? undefined, so_luong: i.soLuong }));
