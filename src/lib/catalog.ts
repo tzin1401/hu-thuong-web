@@ -71,7 +71,7 @@ export const PRODUCTS: Product[] = [
     moTa: 'Thiệp cỡ A5 làm thủ công từ giấy tái chế, trộn hạt chia, hướng dương và sao nhái. Bên trong có giấy trắng để bạn viết lời nhắn. Đọc xong, người nhận xé nhỏ thiệp, gieo vào đất và tưới nước để hạt nảy mầm.',
     thanhPhan: [{ mon: 'Thiệp giấy hạt giống cỡ A5 (hạt chia, hướng dương, sao nhái)', soLuong: '1' }],
     chiHcm: false, chiWeb: false, gioiHan: null, model: null, cauHinhGanNhat: null,
-    anh: ['/images/sp/thiep-hat-giong-1.webp', '/images/sp/thiep-hat-giong-2.webp'], nhan: [],
+    anh: ['/images/sp/thiep-hat-giong-1.webp'], nhan: [],
     linkShopee: '', linkTiktokShop: '',
   },
   {
