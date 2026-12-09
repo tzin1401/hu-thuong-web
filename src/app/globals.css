@@ -268,7 +268,7 @@ details.acc[open] summary::after { transform: rotate(180deg); }
 .prose li { margin-bottom: 8px; }
 
 /* ---------- Quản trị ---------- */
-.admin { padding: 24px 0 64px; }
+.admin { padding-top: 24px; padding-bottom: 64px; }
 .admin table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border-radius: 12px; overflow: hidden; }
 .admin th, .admin td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .admin th { font-weight: 600; background: #efe8dc; }
