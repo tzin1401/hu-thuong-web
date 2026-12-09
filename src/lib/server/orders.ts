@@ -143,7 +143,7 @@ const STATUS_OF: Record<string, number> = { MACARON_CHI_HCM: 422, QUA_HAN_CHOT: 
 export async function createOrder(body: Record<string, unknown>, now = new Date()) {
   const c = parseCheckout(body);
   const base = quote(c.items, c.tinh);
-  if (base.invalid.length) throw new AppError('GIA_THAY_DOI', 'Giỏ hàng có món không còn bán. Vui lòng xem lại giỏ hàng.', 409, undefined, { quote: base });
+  if (base.invalid.length) throw new AppError('GIA_THAY_DOI', 'Giỏ hàng có món không còn bán. Vui lòng xem lại giỏ hàng.', 409, undefined, { tong: base.tong });
 
   let voucher: Voucher | null = null;
   if (c.voucher) {
@@ -153,7 +153,7 @@ export async function createOrder(body: Record<string, unknown>, now = new Date(
   }
   const q = quote(c.items, c.tinh, voucher);
   if (c.giaKhachThay !== q.tong)
-    throw new AppError('GIA_THAY_DOI', 'Giá một số món đã thay đổi. Vui lòng xem lại tổng tiền.', 409, undefined, { quote: q });
+    throw new AppError('GIA_THAY_DOI', 'Giá một số món đã thay đổi. Vui lòng xem lại tổng tiền.', 409, undefined, { tong: q.tong });
 
   const { errors } = orderProblems({ lines: q.lines, tinh: c.tinh, ngayMuonNhan: c.ngay, now });
   if (errors.length) {
