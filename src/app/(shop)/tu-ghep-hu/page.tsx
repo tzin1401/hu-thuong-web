@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import Studio from '@/components/Studio';
 
 export const metadata: Metadata = {
-  title: 'Tự ghép hũ và xem thử bằng AR',
-  description: 'Chọn ruột hũ theo ý thích và ngân sách, từ 69.000đ. Xem hũ 3D và đặt hũ ảo lên bàn thật bằng AR.',
+  title: 'Tự ghép hũ quà và xem thử bằng AR',
+  description: 'Chọn ruột hũ theo ngân sách từ 69.000đ, xem hũ 3D và đặt lên bàn của bạn bằng camera trước khi mua.',
 };
 
 export default function Page() {

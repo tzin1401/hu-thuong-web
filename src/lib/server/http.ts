@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import 'server-only';
 import { isAdminRequest } from './admin-auth';
 
@@ -40,6 +41,7 @@ export function route<C = unknown>(fn: Handler<C>): Handler<C> {
       if (req.method !== 'GET') checkOrigin(req);
       return await fn(req, ctx);
     } catch (e) {
+      unstable_rethrow(e); // lỗi nội bộ của Next (ví dụ đánh dấu route động lúc build) phải để Next tự xử lý
       return errorResponse(e);
     }
   };

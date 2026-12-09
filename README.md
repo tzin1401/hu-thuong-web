@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hũ Thương – website bán hũ quà
 
-## Getting Started
+Next.js 16 + Supabase Postgres, chạy trên Vercel. Kiến trúc: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md).
 
-First, run the development server:
+## Chạy trên máy
+
+Cần Node ≥ 20.9 và một Postgres (Supabase dev hoặc Postgres trên máy).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # rồi sửa DATABASE_URL, mật khẩu, khóa
+psql "$DATABASE_URL" -f supabase/schema.sql
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Lệnh | Việc |
+|---|---|
+| `npm test` | Test phần tính tiền, quy tắc, VietQR, trạng thái đơn |
+| `npm run models` | Dựng lại 37 file `public/models/*.glb` |
+| `npm run build` | Build bản chạy thật |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Đưa lên mạng (làm 1 lần)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Supabase:** tạo project → SQL Editor → dán và chạy `supabase/schema.sql`.
+   Lấy chuỗi kết nối ở *Connect → Transaction pooler* (cổng **6543**), thay `[YOUR-PASSWORD]`.
+2. **GitHub:** tạo repo riêng tư rồi đẩy mã:
+   ```bash
+   git remote add origin <địa chỉ repo>
+   git push -u origin main
+   ```
+3. **Vercel:** *Add New → Project* → chọn repo → thêm biến môi trường (bảng dưới) → Deploy.
+   Cron hằng ngày trong `vercel.json` tự bật.
 
-## Learn More
+| Biến | Giá trị |
+|---|---|
+| `DATABASE_URL` | Chuỗi Transaction pooler ở bước 1 |
+| `NEXT_PUBLIC_SITE_URL` | Địa chỉ web, ví dụ `https://hu-thuong.vercel.app` |
+| `ADMIN_PASSWORD` | Mật khẩu trang `/admin`, ≥ 12 ký tự |
+| `ADMIN_SECRET` | Chuỗi ngẫu nhiên ≥ 32 ký tự (`openssl rand -hex 32`) |
+| `CRON_SECRET` | Chuỗi ngẫu nhiên khác (`openssl rand -hex 24`) |
+| `BANK_BIN` | `970423` (TPBank) |
+| `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` | **Nhóm trưởng tự nhập.** Tên viết hoa không dấu như trong app ngân hàng. Không ghi vào repo |
 
-To learn more about Next.js, take a look at the following resources:
+4. **Kiểm tra sau khi lên mạng:** đặt 1 đơn QR (ví dụ 1 thiệp 15.000đ), quét mã bằng 2 app ngân hàng khác nhau, xem tên tài khoản, số tiền và nội dung có điền sẵn đúng không. Đánh dấu đơn đó là "Đơn thử nghiệm" trong admin rồi hủy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Nội dung nhóm cần bổ sung
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Việc | Ở đâu |
+|---|---|
+| Link Shopee, TikTok Shop, TikTok, Facebook, Instagram, Messenger | `SOCIAL`, `linkShopee`, `linkTiktokShop` trong `src/lib/catalog.ts` (để trống thì web tự ẩn) |
+| Video TikTok ở trang chủ | `TIKTOK_VIDEOS` trong `src/lib/catalog.ts` |
+| Ảnh sản phẩm thật | `public/images/sp/*.webp`, đúng tên file ghi trong `catalog.ts` (thiếu ảnh thì web hiện khung "Ảnh cần thay: …") |
+| Ảnh các bước hướng dẫn | Tên file hiện trên trang `/huong-dan` |
+| Video quay màn hình AR | `public/videos/ar-dat-hu-len-ban.mp4` |
+| Thành phần, chất gây dị ứng, hạn dùng | `FOOD_INFO_MISSING` và `thanhPhan` trong `catalog.ts` |
+| Số ngày nảy mầm, lượng nước cho viên đất | Trang `src/app/(shop)/huong-dan/page.tsx` |
+| Kích thước đo thật (nắp, cổ hũ, cookie, macaron…) | Hằng số đầu file `scripts/build-models.mjs`, rồi `npm run models` |
 
-## Deploy on Vercel
+## Vận hành
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Đối soát chuyển khoản: `/admin` → thẻ **Đơn hàng** → lọc **Chờ đối soát** → mở app TPBank, khớp số tiền và nội dung (mã đơn) → **Đã nhận tiền**.
+- Tải CSV sao lưu mỗi tuần: thẻ **Xuất dữ liệu** (không chứa tên, số điện thoại, địa chỉ).
+- Thử AR trên ít nhất 1 máy Android và 1 iPhone thật (cần HTTPS, nên thử trên link Vercel).
