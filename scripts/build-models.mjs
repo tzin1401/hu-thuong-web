@@ -3,7 +3,8 @@
 // File tĩnh không có logo/chữ trên thiệp vì Node không có canvas; trình xem trực tiếp và AR iPhone thì có.
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { buildStatic } from '../src/lib/jar3d/scene.ts';
 
@@ -44,4 +45,13 @@ console.assert(results.length === 35, 'phải có 35 tổ hợp');
 results.push(await write('hu_giang-sinh.glb', { kind: 'xmas' }));
 results.push(await write('hu_chau-cay.glb', { kind: 'plant' }));
 console.table(results.slice(0, 5).concat(results.slice(-2)));
+// Mã phiên bản theo nội dung file: đổi mô hình thì đường dẫn đổi, trình duyệt không dùng bản cũ trong bộ nhớ đệm
+const versionHash = createHash('sha256');
+for (const r of results) versionHash.update(r.name).update(readFileSync(join(outDir, r.name)));
+const version = versionHash.digest('hex').slice(0, 10);
+writeFileSync(join(import.meta.dirname, '..', 'src', 'lib', 'models-version.ts'),
+  `// Tự sinh bởi scripts/build-models.mjs, không sửa tay.
+export const MODELS_VERSION = '${version}';
+`);
+console.log('MODELS_VERSION =', version);
 console.log('lớn nhất', Math.max(...results.map((r) => r.kb)), 'KB,', Math.max(...results.map((r) => r.tris)), 'tam giác');

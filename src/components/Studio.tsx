@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { MODELS_VERSION } from '@/lib/models-version';
 import {
   BUDGETS, BUDGET_SUGGESTIONS, CARD_MSG_MAX, JAR_CAPACITY, CARD_STYLES, CUSTOM_SKU, DECOR, MENU, MENU_BY_CODE,
   type CardStyle, type DecorCode, type MenuCode,
@@ -90,7 +91,7 @@ export default function Studio() {
   }
 
   const suggestions = useMemo(() => (budget ? BUDGET_SUGGESTIONS.filter((s) => s.mucNganSach === budget) : []), [budget]);
-  const src = mode === 'chau-cay' ? '/models/hu_chau-cay.glb' : `/models/${modelFile(o)}`;
+  const src = `/models/${mode === 'chau-cay' ? 'hu_chau-cay.glb' : modelFile(o)}?v=${MODELS_VERSION}`;
   const alt = mode === 'chau-cay' ? 'Mô hình 3D hũ đã thành chậu cây'
     : `Mô hình 3D hũ tự ghép: ${o.map((c) => MENU_BY_CODE[c].tenNgan.toLowerCase()).join(', ')}`;
   const spec = useMemo<JarSpec>(() => (mode === 'chau-cay' ? { kind: 'plant' } : { kind: 'custom', slots: o, decor }), [mode, o, decor]);
