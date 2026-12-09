@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import tsx --test src/lib/domain/*.test.ts"
+    "test": "node --import tsx --test src/lib/domain/*.test.ts",
+    "models": "node scripts/build-models.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",

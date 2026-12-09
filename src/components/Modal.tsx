@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
-// Hộp thoại: giữ tiêu điểm bên trong, Esc để đóng (Phụ lục A.4)
+// Hộp thoại: giữ tiêu điểm bên trong, Esc để đóng (Phụ lục A.4).
+// Gắn thẳng vào body để không bị kẹt trong khung có position: sticky / overflow.
 export default function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -20,7 +22,7 @@ export default function Modal({ title, onClose, children }: { title: string; onC
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); prev?.focus(); };
   }, [onClose]);
-  return (
+  return createPortal(
     <>
       <div className="overlay modal-overlay" onClick={onClose} />
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -30,6 +32,7 @@ export default function Modal({ title, onClose, children }: { title: string; onC
         </div>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
