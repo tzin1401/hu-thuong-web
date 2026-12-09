@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 // GLTFExporter cần FileReader của trình duyệt
@@ -22,10 +23,13 @@ globalThis.FileReader ??= class {
 
 // GLTFExporter ghi ảnh qua OffscreenCanvas; Node không có nên tự nén bằng sharp
 globalThis.ImageData ??= class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } };
+let encodeQueue = Promise.resolve();
 globalThis.OffscreenCanvas ??= class {
   constructor(w, h) { this.width = w; this.height = h; }
   getContext() { const c = this; return { translate() {}, scale() {}, putImageData(img) { c.img = img; } }; }
-  async convertToBlob({ type }) {
+  // nén lần lượt theo thứ tự gọi, để thứ tự ảnh trong file .glb (và mã phiên bản) không đổi giữa các lần chạy
+  convertToBlob(opt) { const p = encodeQueue.then(() => this.encode(opt)); encodeQueue = p.catch(() => {}); return p; }
+  async encode({ type }) {
     const { data, width, height } = this.img;
     const img = sharp(Buffer.from(data.buffer), { raw: { width, height, channels: 4 } });
     const buf = type === 'image/png' ? await img.png({ compressionLevel: 9, palette: true }).toBuffer() : await img.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
@@ -305,12 +309,14 @@ const exporter = new GLTFExporter();
 const outDir = join(import.meta.dirname, '..', 'public', 'models');
 mkdirSync(outDir, { recursive: true });
 
+const versionHash = createHash('sha256');
 async function write(name, s) {
   const buf = await exporter.parseAsync(s, { binary: true });
   let tris = 0;
   s.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   if (buf.byteLength > 3 * 1024 * 1024 || tris > 50000) throw new Error(`${name} vượt giới hạn: ${buf.byteLength} byte, ${tris} tam giác`);
   writeFileSync(join(outDir, name), Buffer.from(buf));
+  versionHash.update(name).update(new Uint8Array(buf));
   return { name, kb: Math.round(buf.byteLength / 1024), tris };
 }
 
@@ -358,3 +364,9 @@ results.push(await write('hu_chau-cay.glb', scene('hu_chau-cay.glb', (g, rand) =
 })));
 
 console.table(results);
+
+// Mã phiên bản theo nội dung file: đổi mô hình thì đường dẫn đổi, trình duyệt không dùng bản cũ trong bộ nhớ đệm
+const version = versionHash.digest('hex').slice(0, 10);
+writeFileSync(join(import.meta.dirname, '..', 'src', 'lib', 'models-version.ts'),
+  `// Tự sinh bởi scripts/build-models.mjs, không sửa tay.\nexport const MODELS_VERSION = '${version}';\n`);
+console.log('MODELS_VERSION =', version);

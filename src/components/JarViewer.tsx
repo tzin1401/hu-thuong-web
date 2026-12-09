@@ -6,6 +6,7 @@ import Modal from './Modal';
 import { device } from '@/lib/client/track';
 import { sessionFlag } from '@/lib/client/store';
 import { track } from '@/lib/client/track';
+import { MODELS_VERSION } from '@/lib/models-version';
 
 type MV = HTMLElement & { canActivateAR?: boolean; activateAR?: () => void };
 
@@ -80,7 +81,7 @@ export default function JarViewer({ src, alt, cauHinh, onArExit, extraToolbar }:
         <model-viewer
           key={retry}
           ref={ref}
-          src={src}
+          src={`${src}?v=${MODELS_VERSION}`}
           alt={alt}
           camera-controls=""
           touch-action="pan-y"
