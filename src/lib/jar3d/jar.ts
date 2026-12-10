@@ -108,32 +108,45 @@ function ropeAndTag(m: Materials, tex: Textures) {
     parts.push({ geo: new THREE.TubeGeometry(tail, 24, 0.0008, 6, false), color: '#A77D4C', matrix: new THREE.Matrix4() });
   }
   g.add(mesh(mergeColored(parts), m.vertex));
-  // Tag giấy kraft có lỗ xỏ dây, treo ở đầu dây dài hơn
+  // Nơ dây đay: 2 quai tròn ở nút (như hũ thật thắt nơ trên nắp)
+  for (const side of [-1, 1]) {
+    const loop: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = (i / 24) * Math.PI * 2;
+      // quai hình giọt nước nằm ngang, chĩa sang trái/phải của nút
+      const r = 0.0085 * Math.sin(t / 2);
+      loop.push(new THREE.Vector3(kx + side * Math.abs(r) * 1.4 * Math.cos(knotA), y + 0.0042 * Math.sin(t), kz - side * Math.abs(r) * 1.4 * Math.sin(knotA) + 0.0012));
+    }
+    parts.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop, true), 40, 0.0008, 6, true), color: '#A77D4C', matrix: new THREE.Matrix4() });
+  }
+  g.add(mesh(mergeColored(parts.splice(-2)), m.vertex));
+  // Thẻ treo giấy xanh ngọc viền lượn hình hoa, chữ hồng viết tay "thank you", lỗ xỏ dây ở cánh trên
   const s = new THREE.Shape();
-  const w = 0.016, h = 0.024, c = 0.004;
-  s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2 - c); s.lineTo(w / 2 - c, h / 2);
-  s.lineTo(-w / 2 + c, h / 2); s.lineTo(-w / 2, h / 2 - c); s.closePath();
-  const hole = new THREE.Path(); hole.absarc(0, h / 2 - 0.0032, 0.0011, 0, Math.PI * 2, true); s.holes.push(hole);
-  const tagGeo = new THREE.ExtrudeGeometry(s, { depth: 0.0004, bevelEnabled: false });
+  const R0 = 0.0105, lobes = 7;
+  for (let i = 0; i <= 140; i++) {
+    const a = (i / 140) * Math.PI * 2;
+    const r = R0 * (0.86 + 0.14 * Math.abs(Math.cos((a * lobes) / 2)));
+    if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const hole = new THREE.Path(); hole.absarc(0, R0 * 0.72, 0.0009, 0, Math.PI * 2, true); s.holes.push(hole);
   const tag = new THREE.Group();
-  tag.add(mesh(tagGeo, m.kraft));
-  // dòng chữ trên tag: in logo nhỏ nếu có ảnh
-  if (tex.logo) {
-    const lg = mesh(new THREE.PlaneGeometry(0.0145, 0.0082), new THREE.MeshStandardMaterial({ map: tex.logo, transparent: true, alphaTest: 0.05, roughness: 0.9 }), [0, -0.003, 0.00045]);
-    tag.add(lg);
-  } else tag.add(mesh(new THREE.PlaneGeometry(0.011, 0.0025), m.red, [0, -0.003, 0.00045]));
-  tag.position.set(kx + 0.009, y - 0.03, kz + 0.0095);
-  tag.rotation.set(0.12, -0.55, 0.16);
+  tag.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0004, bevelEnabled: false }), m.tagPaper));
+  if (tex.tag) tag.add(mesh(new THREE.PlaneGeometry(R0 * 1.5, R0 * 1.5), new THREE.MeshStandardMaterial({ map: tex.tag, transparent: true, alphaTest: 0.1, roughness: 0.9 }), [0, -0.0008, 0.00045]));
+  tag.position.set(kx + 0.009, y - 0.026, kz + 0.0095);
+  tag.rotation.set(0.12, -0.55, 0.22);
   tag.name = 'tag';
   g.add(tag);
   return g;
 }
 
-// Tem logo trên mặt trước thân hũ
+// Tem trên mặt trước thân hũ: ảnh tem thật (vuông bo góc, nền jean) nếu có, không thì logo trên nền giấy
+const LABEL = 0.035;
 function frontLabel(m: Materials, tex: Textures) {
   const g = new THREE.Group();
   const z = APOTHEM + 0.00035;
-  if (tex.logo) {
+  if (tex.label) {
+    g.add(mesh(new THREE.PlaneGeometry(LABEL, LABEL), new THREE.MeshStandardMaterial({ map: tex.label, transparent: true, alphaTest: 0.5, roughness: 0.6 }), [0, BODY_H * 0.45, z]));
+  } else if (tex.logo) {
     g.add(mesh(new THREE.PlaneGeometry(0.052, 0.0292), new THREE.MeshStandardMaterial({ map: tex.logo, transparent: true, alphaTest: 0.05, roughness: 0.75 }), [0, BODY_H * 0.42, z]));
   } else {
     g.add(mesh(new THREE.PlaneGeometry(0.048, 0.027), m.label, [0, BODY_H * 0.42, z]));

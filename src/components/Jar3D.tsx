@@ -11,7 +11,7 @@ import { createMaterials, TOP_Y, type Materials, type Textures } from '@/lib/jar
 import { PieceKit, decorPieces, plantPieces, slotPieces, xmasPieces, type Piece } from '@/lib/jar3d/pieces';
 import type { JarSpec } from '@/lib/jar3d/scene';
 import { createJarPhysics } from '@/lib/jar3d/physics';
-import { drawCard, handFont } from '@/lib/jar3d/cardCanvas';
+import { drawCard, handFont, loadJarTextures } from '@/lib/jar3d/cardCanvas';
 import { device, track } from '@/lib/client/track';
 import { sessionFlag } from '@/lib/client/store';
 import Modal from './Modal';
@@ -370,12 +370,9 @@ export default function Jar3D({
       },
     };
 
-    // Nạp logo + font viết tay rồi mới dựng hũ
+    // Nạp font viết tay trước (chữ trên thẻ treo dùng nó), rồi ảnh dán, rồi mới dựng hũ
     const fam = handFont();
-    Promise.all([
-      new THREE.TextureLoader().loadAsync('/brand/logo-640.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; tex.logo = t; }).catch(() => {}),
-      document.fonts?.load(`60px ${fam}`).catch(() => {}),
-    ]).then(() => {
+    Promise.resolve(document.fonts?.load(`60px ${fam}`)).catch(() => {}).then(() => loadJarTextures(tex)).then(() => {
       if (disposed) return;
       shell = buildJarShell(m, tex);
       lid.base = shell.lid.position.y;
@@ -397,7 +394,7 @@ export default function Jar3D({
       controls.dispose();
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
       for (const v of Object.values(m)) for (const mm of [v].flat()) (mm as THREE.Material).dispose?.();
-      tex.card?.dispose(); tex.logo?.dispose(); envTex.dispose(); pmrem.dispose();
+      tex.card?.dispose(); tex.logo?.dispose(); tex.label?.dispose(); tex.tag?.dispose(); envTex.dispose(); pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildStatic } from './scene.ts';
+import { handFont, loadJarTextures } from './cardCanvas.ts';
 import type { Textures } from './kit.ts';
 
 export async function mountShowcase(el: HTMLElement, onReady: () => void) {
@@ -26,11 +27,8 @@ export async function mountShowcase(el: HTMLElement, onReady: () => void) {
   scene.add(sun, new THREE.HemisphereLight('#fff8ef', '#2e4a78', 0.6));
 
   const tex: Textures = {};
-  try {
-    tex.logo = await new THREE.TextureLoader().loadAsync('/brand/logo-640.webp');
-    tex.logo.colorSpace = THREE.SRGBColorSpace;
-    tex.logo.anisotropy = 8;
-  } catch { /* không có logo thì dán tem trơn */ }
+  await document.fonts?.load(`60px ${handFont()}`).catch(() => {});
+  await loadJarTextures(tex);
 
   // Hũ mẫu: cookie đáy, bánh dâu, macaron, rắc sao giấy, thắt nơ, dán sticker mèo
   const jar = buildStatic(
@@ -76,7 +74,7 @@ export async function mountShowcase(el: HTMLElement, onReady: () => void) {
       o.geometry.dispose();
       for (const m of [o.material].flat()) m.dispose();
     });
-    tex.logo?.dispose(); env.dispose(); pmrem.dispose();
+    tex.logo?.dispose(); tex.label?.dispose(); tex.tag?.dispose(); env.dispose(); pmrem.dispose();
     renderer.dispose();
     canvas.remove();
   };

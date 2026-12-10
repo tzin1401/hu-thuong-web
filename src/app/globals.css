@@ -453,3 +453,8 @@ ol.slots { list-style: none; padding: 0; margin: 0; }
 .hero-jar3d canvas { width: 100% !important; height: 100% !important; display: block; }
 .hero-jar3d .jar-float { inset: 18% 26% 14%; }
 .hero-stage .deco { z-index: 2; }
+/* ảnh hướng dẫn đã tách nền: đặt như ảnh dán trên nền giấy, mỗi bước nghiêng một chút */
+.guide-photo { background: var(--grain), radial-gradient(circle at 50% 40%, #fffaf0, #efe1c9); }
+.guide-photo img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(6px 10px 8px rgba(43, 26, 20, 0.28)); rotate: -2deg; transition: rotate 300ms var(--ease-bounce), scale 300ms var(--ease-bounce); }
+.guide-step:nth-of-type(even) .guide-photo img { rotate: 2deg; }
+.guide-photo:hover img { rotate: 0deg; scale: 1.04; }

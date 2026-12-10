@@ -1,5 +1,6 @@
 // Vẽ mặt thiệp lên canvas (chỉ chạy ở trình duyệt). Chữ to, tự co cho vừa để đứng xa vẫn đọc được.
-import { rng } from './kit.ts';
+import * as THREE from 'three';
+import { rng, type Textures } from './kit.ts';
 
 // Thiệp giấy hạt giống mộc: nền kem, mực nâu, viền nét đứt
 const C = { nen: '#F4EEDF', muc: '#5A3A2A', vien: '#C9B79A' };
@@ -75,4 +76,27 @@ export function drawCard(canvas: HTMLCanvasElement, message: string, placeholder
 
   ctx.font = `34px ${font}`; ctx.fillStyle = c.vien;
   ctx.fillText('gieo thiệp xuống đất, hạt sẽ nảy mầm', w / 2, h - 58);
+}
+
+// Chữ hồng viết tay "thank you" trên thẻ treo (nền trong suốt, dán lên thẻ xanh ngọc)
+function drawTag(canvas: HTMLCanvasElement) {
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#E2508F'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `64px ${handFont()}`;
+  ctx.save(); ctx.translate(128, 128); ctx.rotate(-0.18);
+  ctx.fillText('thank', -6, -30); ctx.fillText('you', 18, 34);
+  ctx.restore();
+}
+
+// Nạp logo, ảnh tem thật và vẽ chữ thẻ treo; ảnh nào lỗi thì bỏ qua (hũ vẫn dựng được với tem trơn)
+export async function loadJarTextures(tex: Textures, anisotropy = 8) {
+  const load = (url: string) => new THREE.TextureLoader().loadAsync(url).then((t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy; return t;
+  }).catch(() => undefined);
+  [tex.logo, tex.label] = await Promise.all([load('/brand/logo-640.webp'), load('/brand/tem.webp')]);
+  const c = document.createElement('canvas');
+  drawTag(c);
+  tex.tag = new THREE.CanvasTexture(c);
+  tex.tag.colorSpace = THREE.SRGBColorSpace;
 }

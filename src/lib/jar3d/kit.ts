@@ -156,6 +156,7 @@ export function createMaterials(quality: Quality) {
     paper: std('#F3EBDD', { roughness: 0.92 }),
     paperWhite: std('#FCFAF6', { roughness: 0.85 }),
     kraft: std('#C49A6C', { roughness: 0.95 }),
+    tagPaper: std('#86D3DA', { roughness: 0.92 }), // thẻ treo giấy xanh ngọc như hũ thật
     rope: std('#B68B57', { roughness: 0.95 }),
     rope2: std('#9C7344', { roughness: 0.95 }),
     red: phys('#B3202A', { roughness: 0.55, sheen: 0.5, sheenColor: new THREE.Color('#ff8a8a') }),
@@ -178,4 +179,5 @@ export function createMaterials(quality: Quality) {
 export type Materials = ReturnType<typeof createMaterials>;
 
 // Ảnh dán (logo, mặt thiệp) chỉ có ở trình duyệt; khi dựng file .glb trên máy chủ thì dùng màu trơn
-export type Textures = { logo?: THREE.Texture; card?: THREE.Texture };
+// logo: logo trong suốt; label: ảnh tem thật trước hũ; tag: chữ "thank you" trên thẻ treo; card: mặt thiệp
+export type Textures = { logo?: THREE.Texture; label?: THREE.Texture; tag?: THREE.Texture; card?: THREE.Texture };
